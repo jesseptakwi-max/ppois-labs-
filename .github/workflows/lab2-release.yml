@@ -1,0 +1,129 @@
+name: Lab 2 Audio Collection Release
+
+on:
+  push:
+    tags:
+      - 'lab2-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build and test Linux application
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake g++ catch2 gcovr
+
+      - name: Configure with coverage
+        working-directory: lab2
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+
+      - name: Build application and tests
+        working-directory: lab2
+        run: cmake --build build --parallel 2
+
+      - name: Run tests
+        working-directory: lab2
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check coverage
+        working-directory: lab2
+        run: |
+          find build/CMakeFiles \
+            -path '*/CompilerId*/*' \
+            \( -name '*.gcno' -o -name '*.gcda' \) \
+            -delete
+          gcovr --root . \
+            --object-directory build \
+            --filter 'src/.*\.cpp$' \
+            --exclude 'src/main.cpp' \
+            --gcov-ignore-errors=source_not_found \
+            --fail-under-line 90.01 \
+            --print-summary
+
+      - name: Package Linux application
+        working-directory: lab2
+        run: |
+          mkdir -p dist
+          cp build/audio_collection dist/
+          tar -czf ppois-lab2-linux-x86_64.tar.gz -C dist .
+
+      - name: Upload Linux package
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab2-linux
+          path: lab2/ppois-lab2-linux-x86_64.tar.gz
+
+  build-macos:
+    name: Build and test macOS application
+    runs-on: macos-15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          brew list catch2 >/dev/null 2>&1 || brew install catch2
+
+      - name: Configure application
+        working-directory: lab2
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build application and tests
+        working-directory: lab2
+        run: cmake --build build --parallel 2
+
+      - name: Run tests
+        working-directory: lab2
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package macOS application
+        working-directory: lab2
+        run: |
+          mkdir -p dist
+          cp build/audio_collection dist/
+          tar -czf ppois-lab2-macos-arm64.tar.gz -C dist .
+
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab2-macos
+          path: lab2/ppois-lab2-macos-arm64.tar.gz
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-24.04
+    needs:
+      - build-linux
+      - build-macos
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Lab 2 Audio Collection ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*.tar.gz
+          fail_on_unmatched_files: true
