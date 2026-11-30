@@ -44,15 +44,14 @@ coverage/
 
 # Generated Doxygen documentation
 docs/doxygen/html/
-# Lab 2 build files
+
+# Lab 2 generated files
 lab2/build/
 lab2/cmake-build-*/
+lab2/build-coverage/
 lab2/audio_collection.acdb
 lab2/audio_collection.acdb.tmp
 lab2/backups/
-
-# Lab 2 generated user data
 audio_collection.acdb
 audio_collection_export.acdb
 backups/
-lab2/build-coverage/
