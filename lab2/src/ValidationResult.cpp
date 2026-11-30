@@ -1,5 +1,7 @@
 #include "ValidationResult.h"
 
+#include <stdexcept>
+
 void ValidationResult::addIssue(const ValidationIssue& issue) {
     if (!issue.isValid()) {
         throw std::invalid_argument("Cannot add an invalid validation issue.");
