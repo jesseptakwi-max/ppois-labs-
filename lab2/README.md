@@ -132,3 +132,14 @@ Regenerate the class reference after changing header declarations:
 ```bash
 python3 docs/generate_class_reference.py
 ```
+
+Generate and open the Lab 2 HTML documentation from the repository root:
+
+```bash
+doxygen Doxyfile.lab2
+open docs/doxygen/lab2/html/index.html
+```
+
+The generated HTML documentation is available locally at
+`docs/doxygen/lab2/html/index.html`. Generated HTML files are excluded
+from Git; commit `Doxyfile.lab2`, not the generated HTML.
