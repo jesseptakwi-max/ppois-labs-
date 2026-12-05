@@ -1,0 +1,97 @@
+name: C++ Lab 2 Audio Collection
+
+on:
+  push:
+    branches:
+      - main
+      - feature/lab2-audio-collection
+    paths:
+      - 'lab2/**'
+      - '.github/workflows/lab2.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'lab2/**'
+      - '.github/workflows/lab2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-coverage:
+    name: Build, test and verify coverage
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake g++ catch2 gcovr clang-tidy
+
+      - name: Configure Lab 2 with coverage
+        working-directory: lab2
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+
+      - name: Build Lab 2
+        working-directory: lab2
+        run: cmake --build build --parallel 2
+
+      - name: Run all Lab 2 tests
+        working-directory: lab2
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Remove compiler identification coverage files
+        working-directory: lab2
+        run: |
+          find build/CMakeFiles \
+            -path '*/CompilerId*/*' \
+            \( -name '*.gcno' -o -name '*.gcda' \) \
+            -delete
+
+      - name: Verify Lab 2 line coverage above 90 percent
+        working-directory: lab2
+        run: |
+          gcovr --root . \
+            --object-directory build \
+            --filter 'src/.*\.cpp$' \
+            --exclude 'src/main.cpp' \
+            --gcov-ignore-errors=source_not_found \
+            --fail-under-line 90.01 \
+            --print-summary
+
+      - name: Run Lab 2 static analysis
+        working-directory: lab2
+        run: |
+          clang-tidy -p build \
+            --checks='clang-analyzer-*,bugprone-*,-bugprone-easily-swappable-parameters,performance-*,-performance-enum-size' \
+            src/*.cpp
+
+  build-application:
+    name: Verify standalone application build
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake g++ catch2
+
+      - name: Configure application
+        working-directory: lab2
+        run: cmake -S . -B build
+
+      - name: Build application
+        working-directory: lab2
+        run: cmake --build build --target audio_collection --parallel 2
