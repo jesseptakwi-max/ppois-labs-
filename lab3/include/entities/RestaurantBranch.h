@@ -15,6 +15,9 @@ class RestaurantBranch {
 public:
     RestaurantBranch(const std::string& name, const Address& address,
                      const ContactInformation& contact, int capacity);
+    RestaurantBranch(const std::string& id, const std::string& name,
+                     const Address& address, const ContactInformation& contact,
+                     int capacity, BranchStatus status);
 
     void rename(const std::string& name);
     void updateAddress(const Address& address);

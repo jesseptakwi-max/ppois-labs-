@@ -22,6 +22,15 @@ public:
         int durationMinutes,
         const std::string& notes = ""
     );
+    Reservation(
+        const std::string& id,
+        const ReservationParty& party,
+        const std::string& date,
+        const std::string& time,
+        int durationMinutes,
+        ReservationStatus status,
+        const std::string& notes
+    );
 
     void confirm();
     void cancel();

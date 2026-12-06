@@ -5,6 +5,8 @@
 #include "entities/ContactInformation.h"
 #include "entities/RestaurantBranch.h"
 #include "entities/RestaurantCompany.h"
+#include "entities/Reservation.h"
+#include "entities/ReservationParty.h"
 #include "exceptions/BranchNotFoundException.h"
 #include "exceptions/InvalidRestaurantDataException.h"
 
@@ -229,4 +231,39 @@ TEST_CASE("Restaurant company validates its identity") {
     REQUIRE(company.getName() == "Food Group");
     REQUIRE(company.getLegalName() == "Food Group Ltd");
     REQUIRE(company.getTaxIdentifier() == "TAX-001");
+}
+
+
+TEST_CASE("Restaurant company can be restored with its original ID") {
+    RestaurantCompany company(
+        "COMPANY-RESTORED", "Food Group", "Food Group Ltd", "TAX-001"
+    );
+
+    REQUIRE(company.getId() == "COMPANY-RESTORED");
+}
+
+TEST_CASE("Restaurant branch can be restored with its original ID and status") {
+    const Address address("10 High Street", "London", "", "SW1A 1AA", "UK");
+    const ContactInformation contact("+44 20 1234 5678", "branch@example.com");
+
+    RestaurantBranch branch(
+        "BRANCH-RESTORED", "Central", address, contact, 80,
+        BranchStatus::TemporarilyClosed
+    );
+
+    REQUIRE(branch.getId() == "BRANCH-RESTORED");
+    REQUIRE(branch.getStatus() == BranchStatus::TemporarilyClosed);
+}
+
+TEST_CASE("Reservation can be restored with its original ID and status") {
+    const ReservationParty party("Alex Smith", "+447700900123", 3);
+
+    Reservation reservation(
+        "RES-RESTORED", party, "2026-12-20", "19:30", 90,
+        ReservationStatus::Confirmed, "Window seat"
+    );
+
+    REQUIRE(reservation.getId() == "RES-RESTORED");
+    REQUIRE(reservation.getStatus() == ReservationStatus::Confirmed);
+    REQUIRE(reservation.getParty().getGuestName() == "Alex Smith");
 }

@@ -25,6 +25,22 @@ Reservation::Reservation(
     }
 }
 
+Reservation::Reservation(
+    const std::string& idValue,
+    const ReservationParty& partyValue,
+    const std::string& dateValue,
+    const std::string& timeValue,
+    int duration,
+    ReservationStatus statusValue,
+    const std::string& notesValue
+) : Reservation(partyValue, dateValue, timeValue, duration, notesValue) {
+    if (idValue.empty()) {
+        throw InvalidReservationException("Reservation ID cannot be empty.");
+    }
+    id = idValue;
+    status = statusValue;
+}
+
 void Reservation::requireStatus(
     ReservationStatus expected,
     const std::string& action

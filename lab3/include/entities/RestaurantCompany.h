@@ -10,6 +10,9 @@ class RestaurantCompany {
 public:
     RestaurantCompany(const std::string& name, const std::string& legalName,
                       const std::string& taxIdentifier);
+    RestaurantCompany(const std::string& id, const std::string& name,
+                      const std::string& legalName,
+                      const std::string& taxIdentifier);
 
     void rename(const std::string& name);
     void updateLegalName(const std::string& legalName);

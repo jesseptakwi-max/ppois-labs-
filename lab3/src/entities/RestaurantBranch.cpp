@@ -20,6 +20,21 @@ RestaurantBranch::RestaurantBranch(const std::string& nameValue,
     }
 }
 
+RestaurantBranch::RestaurantBranch(
+    const std::string& idValue,
+    const std::string& nameValue,
+    const Address& addressValue,
+    const ContactInformation& contactValue,
+    int capacityValue,
+    BranchStatus statusValue
+) : RestaurantBranch(nameValue, addressValue, contactValue, capacityValue) {
+    if (idValue.empty()) {
+        throw InvalidRestaurantDataException("Branch ID cannot be empty.");
+    }
+    id = idValue;
+    status = statusValue;
+}
+
 void RestaurantBranch::rename(const std::string& value) {
     if (!ValidationService::isNotEmpty(value)) {
         throw InvalidRestaurantDataException("Branch name cannot be empty.");

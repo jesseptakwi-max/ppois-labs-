@@ -15,6 +15,18 @@ RestaurantCompany::RestaurantCompany(const std::string& nameValue,
     updateTaxIdentifier(taxIdentifierValue);
 }
 
+RestaurantCompany::RestaurantCompany(
+    const std::string& idValue,
+    const std::string& nameValue,
+    const std::string& legalNameValue,
+    const std::string& taxIdentifierValue
+) : RestaurantCompany(nameValue, legalNameValue, taxIdentifierValue) {
+    if (idValue.empty()) {
+        throw InvalidRestaurantDataException("Company ID cannot be empty.");
+    }
+    id = idValue;
+}
+
 void RestaurantCompany::rename(const std::string& value) {
     if (!ValidationService::isNotEmpty(value)) {
         throw InvalidRestaurantDataException("Company name cannot be empty.");
