@@ -63,9 +63,6 @@ void validateRecords(const std::vector<StoredRecord>& records) {
 }
 }
 
-StorageException::StorageException(const std::string& message)
-    : std::runtime_error(message) {}
-
 bool StoredRecord::hasField(const std::string& name) const {
     for (const auto& field : fields) {
         if (field.first == name) {

@@ -15,6 +15,7 @@ endif()
 find_package(Catch2 3 REQUIRED)
 
 add_library(restaurant_core
+   src/application/RestaurantApplication.cpp
     src/utilities/IDGenerator.cpp
     src/utilities/DateTimeUtility.cpp
     src/utilities/ValidationService.cpp
@@ -46,6 +47,7 @@ include(CTest)
 
 if(BUILD_TESTING)
     add_executable(restaurant_tests
+       tests/restaurant_application_tests.cpp
         tests/foundation_tests.cpp
         tests/restaurant_entities_tests.cpp
         tests/dining_entities_tests.cpp

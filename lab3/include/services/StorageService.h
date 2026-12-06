@@ -1,15 +1,10 @@
 #pragma once
 
 #include <filesystem>
-#include <stdexcept>
+#include "exceptions/RestaurantExceptions.h"
 #include <string>
 #include <utility>
 #include <vector>
-
-class StorageException : public std::runtime_error {
-public:
-    explicit StorageException(const std::string& message);
-};
 
 struct StoredRecord {
     std::string entityType;
