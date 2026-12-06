@@ -94,7 +94,7 @@ INCLUDE_PATH           = include
 GENERATE_LATEX         = NO
 GENERATE_RTF           = NO
 GENERATE_MAN           = NO
-GENERATE_XML           = NO
+GENERATE_XML           = YES
 GENERATE_DOCBOOK       = NO
 
 HTML_EXTRA_FILES       =
