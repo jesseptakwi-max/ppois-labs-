@@ -31,6 +31,7 @@ add_library(restaurant_core
     src/entities/MenuEntities.cpp
     src/entities/CustomerOrderEntities.cpp
     src/entities/OperationsEntities.cpp
+    src/entities/StaffEntities.cpp
 )
 
 target_include_directories(restaurant_core PUBLIC include)
@@ -48,6 +49,7 @@ if(BUILD_TESTING)
         tests/menu_entities_tests.cpp
         tests/customer_order_entities_tests.cpp
         tests/operations_entities_tests.cpp
+        tests/staff_entities_tests.cpp
     )
 
     target_link_libraries(restaurant_tests
