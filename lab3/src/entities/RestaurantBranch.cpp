@@ -28,7 +28,7 @@ RestaurantBranch::RestaurantBranch(
     int capacityValue,
     BranchStatus statusValue
 ) : RestaurantBranch(nameValue, addressValue, contactValue, capacityValue) {
-    if (idValue.empty()) {
+    if (!ValidationService::isNotEmpty(idValue)) {
         throw InvalidRestaurantDataException("Branch ID cannot be empty.");
     }
     id = idValue;

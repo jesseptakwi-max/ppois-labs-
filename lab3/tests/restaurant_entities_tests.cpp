@@ -267,3 +267,55 @@ TEST_CASE("Reservation can be restored with its original ID and status") {
     REQUIRE(reservation.getStatus() == ReservationStatus::Confirmed);
     REQUIRE(reservation.getParty().getGuestName() == "Alex Smith");
 }
+
+TEST_CASE("Restaurant branch rejects invalid details and restored IDs") {
+    const Address validAddress(
+        "10 High Street", "London", "", "SW1A 1AA", "UK"
+    );
+    const ContactInformation validContact(
+        "+44 20 1234 5678", "branch@example.com"
+    );
+
+    const Address invalidAddress;
+    const ContactInformation invalidContact;
+
+    REQUIRE_THROWS_AS(
+        RestaurantBranch("Central", invalidAddress, validContact, 80),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(
+        RestaurantBranch("Central", validAddress, invalidContact, 80),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(
+        RestaurantBranch("", validAddress, validContact, 80),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(
+        RestaurantBranch(
+            " ", "Central", validAddress, validContact, 80,
+            BranchStatus::Active
+        ),
+        InvalidRestaurantDataException
+    );
+
+    RestaurantBranch branch("Central", validAddress, validContact, 80);
+
+    REQUIRE_THROWS_AS(branch.rename(" "), InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        branch.updateAddress(invalidAddress),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(
+        branch.updateContact(invalidContact),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(branch.setCapacity(-1), InvalidRestaurantDataException);
+
+    REQUIRE_FALSE(branch.canAccommodate(0));
+    REQUIRE_FALSE(branch.canAccommodate(-1));
+
+    REQUIRE(branch.getAddress().getCity() == "London");
+    REQUIRE(branch.getContact().getEmail() == "branch@example.com");
+    REQUIRE(branch.getStatus() == BranchStatus::Active);
+}
