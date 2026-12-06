@@ -273,8 +273,8 @@ entities. - Dining entities. - Menu entities. - Customer order
 entities. - Operational entities. - Staff entities. - Financial
 entities. - Reporting services. - Storage and persistence.
 
-The latest confirmed test result during development was 171 tests
-passing. Run the commands above to verify the current build.
+The latest verified test run passed all 173 tests. Run the commands
+above to verify the current build.
 
 ## 11. Code Coverage
 
@@ -283,39 +283,43 @@ coverage instrumentation, `gcovr`, and Homebrew LLVM.
 
 ### Install dependencies
 
-``` bash
+Install these tools once:
+
+```bash
 brew install llvm
 python3 -m pip install gcovr
 ```
 
-### Configure a clean coverage build
+### Build, test, and generate the coverage report
 
-Run from the repository root:
+Run this complete command block from any directory. It recreates the
+coverage build, runs the full test suite, calculates coverage, and opens
+the detailed HTML report.
 
-``` bash
+```bash
+cd ~/ppois-labs-
+set -e
+
+echo "========== CLEAN COVERAGE BUILD =========="
 rm -rf lab3/build-coverage
 
+echo ""
+echo "========== CONFIGURE =========="
 cmake -S lab3 -B lab3/build-coverage \
   -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
   -DCMAKE_EXE_LINKER_FLAGS="--coverage"
-```
 
-### Build and execute tests
-
-``` bash
+echo ""
+echo "========== BUILD =========="
 cmake --build lab3/build-coverage --parallel 2
+
+echo ""
+echo "========== RUN ALL TESTS =========="
 ctest --test-dir lab3/build-coverage --output-on-failure
-```
 
-### Configure the LLVM coverage reader
-
-AppleClang coverage files on macOS can be read using Homebrew LLVM's
-`llvm-cov gcov`.
-
-Create a wrapper:
-
-``` bash
+echo ""
+echo "========== CREATE LLVM GCOV WRAPPER =========="
 GCOV_WRAPPER="$PWD/lab3/build-coverage/llvm-gcov-wrapper"
 
 printf '%s\n' \
@@ -324,11 +328,9 @@ printf '%s\n' \
   > "$GCOV_WRAPPER"
 
 chmod +x "$GCOV_WRAPPER"
-```
 
-### Generate the coverage report
-
-``` bash
+echo ""
+echo "========== GENERATE COVERAGE REPORT =========="
 gcovr \
   --root "$PWD" \
   --gcov-object-directory "$PWD/lab3/build-coverage" \
@@ -338,27 +340,29 @@ gcovr \
   --print-summary \
   --html-details "$PWD/lab3/build-coverage/coverage.html" \
   "$PWD/lab3/build-coverage/CMakeFiles/restaurant_core.dir"
-```
 
-Open the detailed report:
-
-``` bash
+echo ""
+echo "========== HTML REPORT =========="
+ls -lh lab3/build-coverage/coverage.html
 open lab3/build-coverage/coverage.html
+
+echo ""
+echo "========== COVERAGE COMPLETE =========="
 ```
 
-The report measures the covered source files in `restaurant_core`. The
-interactive `main.cpp` is excluded from the coverage calculation.
+The report measures the covered source files in `restaurant_core`.
+The interactive `main.cpp` is excluded from the coverage calculation.
 
 ### Coverage notes
 
--   Coverage uses a separate build directory so normal builds remain
-    unaffected.
--   Recreate the coverage build directory before a fresh measurement to
-    avoid stale or incompatible `.gcda` files.
--   Coverage percentages depend on the tests executed and may change as
-    the implementation evolves.
--   The generated coverage directory is build output and should not be
-    committed to version control.
+- Coverage uses a separate build directory so normal builds remain
+  unaffected.
+- The command recreates the coverage build directory before each
+  measurement to avoid stale or incompatible `.gcda` files.
+- Coverage percentages depend on the tests executed and may change as
+  the implementation evolves.
+- The generated coverage directory is build output and should not be
+  committed to version control.
 
 ## 12. Static Analysis
 
