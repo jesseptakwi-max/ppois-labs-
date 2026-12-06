@@ -34,6 +34,7 @@ add_library(restaurant_core
     src/entities/StaffEntities.cpp
     src/entities/FinancialEntities.cpp
     src/services/ReportingServices.cpp
+    src/services/StorageService.cpp
 )
 
 target_include_directories(restaurant_core PUBLIC include)
@@ -54,6 +55,7 @@ if(BUILD_TESTING)
         tests/staff_entities_tests.cpp
         tests/financial_entities_tests.cpp
         tests/reporting_services_tests.cpp
+        tests/storage_service_tests.cpp
     )
 
     target_link_libraries(restaurant_tests
