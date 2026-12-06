@@ -139,6 +139,68 @@ TEST_CASE("Suppliers manage their product catalogues") {
                       InvalidRestaurantDataException);
 }
 
+TEST_CASE("Supplier and purchase order edge cases are validated") {
+    REQUIRE_THROWS_AS(
+        Supplier("Invalid Supplier", "bad", "bad"),
+        InvalidRestaurantDataException
+    );
+
+    Supplier supplier("Fresh Foods", "+441234567890",
+                      "sales@freshfoods.example");
+    SupplierProduct rice = makeSupplierProduct("ING-RICE", "Rice");
+
+    supplier.updateContact("+441234567891", "orders@freshfoods.example");
+    REQUIRE(supplier.getPhone() == "+441234567891");
+    REQUIRE(supplier.getEmail() == "orders@freshfoods.example");
+
+    REQUIRE_THROWS_AS(supplier.removeProduct("missing"),
+                      SupplierNotFoundException);
+    supplier.addProduct(rice);
+    supplier.removeProduct(rice.getId());
+    REQUIRE(supplier.getProducts().empty());
+
+    REQUIRE_THROWS_AS(PurchaseOrder("", "BR-001"),
+                      InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(PurchaseOrder("SUP-001", ""),
+                      InvalidRestaurantDataException);
+
+    SupplierProduct beans = makeSupplierProduct("ING-BEANS", "Beans");
+    PurchaseOrder order("SUP-001", "BR-001");
+
+    REQUIRE_FALSE(order.isFullyReceived());
+    REQUIRE(order.getItems().empty());
+    REQUIRE(order.getSupplierId() == "SUP-001");
+    REQUIRE(order.getBranchId() == "BR-001");
+
+    order.addItem(rice, 2.0);
+    order.addItem(beans, 3.0);
+
+    REQUIRE_THROWS_AS(order.addItem(rice, 1.0),
+                      InvalidRestaurantDataException);
+
+    order.removeItem("ING-BEANS");
+    REQUIRE(order.getItems().size() == 1);
+    REQUIRE_THROWS_AS(order.removeItem("missing"),
+                      SupplierNotFoundException);
+
+    REQUIRE_THROWS_AS(order.receiveItem("ING-RICE", 1.0),
+                      InvalidOrderStateException);
+
+    order.submit();
+    REQUIRE_THROWS_AS(order.submit(), InvalidOrderStateException);
+    REQUIRE_THROWS_AS(order.removeItem("ING-RICE"),
+                      InvalidOrderStateException);
+    REQUIRE_THROWS_AS(order.receiveItem("missing", 1.0),
+                      SupplierNotFoundException);
+
+    order.receiveItem("ING-RICE", 1.0);
+    REQUIRE(order.getStatus() == PurchaseOrderStatus::PartiallyReceived);
+    REQUIRE_THROWS_AS(order.cancel(), InvalidOrderStateException);
+
+    order.receiveItem("ING-RICE", 1.0);
+    REQUIRE(order.isFullyReceived());
+}
+
 TEST_CASE("Purchase order items track partial and complete receipts") {
     SupplierProduct product = makeSupplierProduct("ING-1", "Rice", 2.0);
     PurchaseOrderItem item(product, 10.0);
@@ -246,4 +308,30 @@ TEST_CASE("Kitchen and preparation tasks reject invalid states and inputs") {
     REQUIRE(task.getStatus() == PreparationTaskStatus::InProgress);
     REQUIRE(pendingTask.getStatus() == PreparationTaskStatus::Cancelled);
     REQUIRE_THROWS_AS(pendingTask.cancel(), InvalidOrderStateException);
+}
+
+TEST_CASE("Preparation tickets cover task lookup and cancellation paths") {
+    PreparationTicket emptyTicket("ORD-EMPTY");
+    REQUIRE_FALSE(emptyTicket.areAllTasksCompleted());
+
+    MenuDish dish = makeOperationsDish("Pasta", 14.0);
+    OrderItem item(dish, 1);
+
+    PreparationTicket ticket("ORD-TEST");
+    ticket.addOrderItem(item);
+
+    const std::string taskId = ticket.getTasks().front().getId();
+    const PreparationTicket& constTicket = ticket;
+
+    REQUIRE(constTicket.findTask(taskId).getDishName() == "Pasta");
+    REQUIRE_THROWS_AS(constTicket.findTask("missing"),
+                      MenuDishNotFoundException);
+
+    ticket.cancelTask(taskId);
+    REQUIRE(ticket.findTask(taskId).getStatus()
+            == PreparationTaskStatus::Cancelled);
+    REQUIRE_FALSE(ticket.areAllTasksCompleted());
+
+    REQUIRE_THROWS_AS(ticket.cancelTask("missing"),
+                      MenuDishNotFoundException);
 }
