@@ -28,6 +28,7 @@ add_library(restaurant_core
     src/entities/ReservationParty.cpp
     src/entities/DiningArea.cpp
     src/entities/DiningTable.cpp
+    src/entities/MenuEntities.cpp
 )
 
 target_include_directories(restaurant_core PUBLIC include)
@@ -42,6 +43,7 @@ if(BUILD_TESTING)
         tests/foundation_tests.cpp
         tests/restaurant_entities_tests.cpp
         tests/dining_entities_tests.cpp
+        tests/menu_entities_tests.cpp
     )
 
     target_link_libraries(restaurant_tests
