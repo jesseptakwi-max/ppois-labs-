@@ -168,3 +168,203 @@ TEST_CASE("Expense rejects invalid values and dates") {
         Expense("BR1", "Utilities", "Electricity", 10.0, "not-a-date"),
         InvalidRestaurantDataException);
 }
+
+#include <limits>
+
+TEST_CASE("Payment transactions validate and expose their details") {
+    PaymentTransaction transaction(
+        PaymentTransactionType::Payment, 12.345, "Payment received");
+
+    REQUIRE_FALSE(transaction.getId().empty());
+    REQUIRE(transaction.getType() == PaymentTransactionType::Payment);
+    REQUIRE(transaction.getAmount() == 12.35);
+    REQUIRE(transaction.getDescription() == "Payment received");
+
+    REQUIRE_THROWS_AS(
+        PaymentTransaction(
+            PaymentTransactionType::Payment, 0.0, "Payment"),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        PaymentTransaction(
+            PaymentTransactionType::Payment, 10.0, ""),
+        InvalidRestaurantDataException);
+}
+
+TEST_CASE("Payment rejects invalid lifecycle transitions and refund details") {
+    Payment payment("ORD1", "BR1", 50.0, PaymentMethod::Card);
+
+    REQUIRE_THROWS_AS(
+        Payment("ORD1", "", 50.0, PaymentMethod::Card),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        Payment("ORD1", "BR1", std::numeric_limits<double>::infinity(),
+                PaymentMethod::Card),
+        InvalidRestaurantDataException);
+
+    REQUIRE_THROWS_AS(
+        payment.recordRefund(10.0, "Refund"),
+        PaymentFailedException);
+
+    REQUIRE_THROWS_AS(payment.fail(""), InvalidRestaurantDataException);
+    payment.authorize();
+
+    REQUIRE_THROWS_AS(payment.authorize(), PaymentFailedException);
+    REQUIRE_THROWS_AS(payment.fail(""), InvalidRestaurantDataException);
+
+    payment.complete();
+
+    REQUIRE_THROWS_AS(payment.complete(), PaymentFailedException);
+    REQUIRE_THROWS_AS(
+        payment.recordRefund(10.0, ""),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        payment.recordRefund(0.0, "Invalid"),
+        InvalidRestaurantDataException);
+
+    REQUIRE(payment.getOrderId() == "ORD1");
+    REQUIRE(payment.getBranchId() == "BR1");
+    REQUIRE(payment.getMethod() == PaymentMethod::Card);
+    REQUIRE(payment.getAmount() == 50.0);
+    REQUIRE(payment.getStatus() == PaymentStatus::Completed);
+    REQUIRE(payment.getTransactions().size() == 2);
+}
+
+TEST_CASE("Invoice validates empty orders and payment lifecycle") {
+    Recipe recipe("Invoice validation recipe");
+    MenuDish dish("Soup", "Vegetable soup", "CAT-000001", 10.0, recipe);
+
+    Order emptyOrder("CUS1", "BR1");
+    REQUIRE_THROWS_AS(Invoice(emptyOrder), InvalidRestaurantDataException);
+
+    Order order("CUS1", "BR1");
+    order.addItem(dish, 1);
+
+    REQUIRE_THROWS_AS(
+        Invoice(order, std::numeric_limits<double>::quiet_NaN()),
+        InvalidRestaurantDataException);
+
+    Invoice invoice(order, 0.0);
+
+    REQUIRE(invoice.getTaxRate() == 0.0);
+    REQUIRE(invoice.getOrderId() == order.getId());
+    REQUIRE(invoice.getCustomerId() == "CUS1");
+    REQUIRE(invoice.getBranchId() == "BR1");
+    REQUIRE_FALSE(invoice.getIssueDate().empty());
+    REQUIRE(invoice.getItems().front().getDescription() == "Soup");
+
+    REQUIRE_THROWS_AS(invoice.recordPayment(0.0), InvalidRestaurantDataException);
+
+    invoice.recordPayment(10.0);
+
+    REQUIRE_THROWS_AS(invoice.recordPayment(1.0), PaymentFailedException);
+    REQUIRE(invoice.getAmountPaid() == 10.0);
+
+    Order anotherOrder("CUS1", "BR1");
+    anotherOrder.addItem(dish, 1);
+    Invoice cancelledInvoice(anotherOrder);
+    cancelledInvoice.cancel();
+
+    REQUIRE(cancelledInvoice.getStatus() == InvoiceStatus::Cancelled);
+    REQUIRE_THROWS_AS(
+        cancelledInvoice.cancel(),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        cancelledInvoice.recordPayment(1.0),
+        PaymentFailedException);
+}
+
+TEST_CASE("Refund validates payment and prevents repeated processing") {
+    Payment pendingPayment("ORD1", "BR1", 50.0, PaymentMethod::Card);
+
+    REQUIRE_THROWS_AS(
+        Refund(pendingPayment, 10.0, "Customer request"),
+        PaymentFailedException);
+
+    Payment payment("ORD2", "BR1", 50.0, PaymentMethod::Card);
+    payment.authorize();
+    payment.complete();
+
+    REQUIRE_THROWS_AS(
+        Refund(payment, 10.0, ""),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        Refund(payment, 0.0, "Customer request"),
+        InvalidRestaurantDataException);
+
+    Refund refund(payment, 10.0, "Customer request");
+    REQUIRE_FALSE(refund.getId().empty());
+    REQUIRE(refund.getAmount() == 10.0);
+    REQUIRE(refund.getReason() == "Customer request");
+
+    refund.process();
+
+    REQUIRE_THROWS_AS(refund.process(), PaymentFailedException);
+    REQUIRE_THROWS_AS(
+        refund.reject("Too late"),
+        PaymentFailedException);
+}
+
+TEST_CASE("Refund rejection validates its reason and state") {
+    Payment payment("ORD1", "BR1", 50.0, PaymentMethod::Card);
+    payment.authorize();
+    payment.complete();
+
+    Refund refund(payment, 10.0, "Customer request");
+
+    REQUIRE_THROWS_AS(
+        refund.reject(""),
+        InvalidRestaurantDataException);
+
+    refund.reject("Outside policy");
+
+    REQUIRE_THROWS_AS(
+        refund.reject("Another reason"),
+        PaymentFailedException);
+    REQUIRE(refund.getPaymentId() == payment.getId());
+    REQUIRE(refund.getStatus() == RefundStatus::Rejected);
+}
+
+TEST_CASE("Expense validates required fields and lifecycle transitions") {
+    REQUIRE_THROWS_AS(
+        Expense("", "Utilities", "Electricity", 20.0, "2026-12-01"),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        Expense("BR1", "", "Electricity", 20.0, "2026-12-01"),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        Expense("BR1", "Utilities", "", 20.0, "2026-12-01"),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        Expense("BR1", "Utilities", "Electricity",
+                std::numeric_limits<double>::quiet_NaN(), "2026-12-01"),
+        InvalidRestaurantDataException);
+
+    Expense expense(
+        "BR1", "Utilities", "Electricity", 20.0, "2026-12-01");
+
+    REQUIRE_FALSE(expense.getId().empty());
+    REQUIRE(expense.getBranchId() == "BR1");
+    REQUIRE(expense.getCategory() == "Utilities");
+    REQUIRE(expense.getDescription() == "Electricity");
+    REQUIRE(expense.getDate() == "2026-12-01");
+    REQUIRE(expense.getAmount() == 20.0);
+
+    REQUIRE_THROWS_AS(
+        expense.reject(""),
+        InvalidRestaurantDataException);
+
+    expense.approve();
+
+    REQUIRE_THROWS_AS(
+        expense.approve(),
+        InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(
+        expense.reject("Not needed"),
+        InvalidRestaurantDataException);
+
+    expense.markPaid();
+
+    REQUIRE_THROWS_AS(
+        expense.markPaid(),
+        InvalidRestaurantDataException);
+}

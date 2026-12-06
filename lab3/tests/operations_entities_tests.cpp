@@ -206,3 +206,44 @@ TEST_CASE("Goods receipts record received quantities") {
     REQUIRE_THROWS_AS(GoodsReceipt(""),
                       InvalidRestaurantDataException);
 }
+
+TEST_CASE("Kitchen and preparation tasks reject invalid states and inputs") {
+    REQUIRE_THROWS_AS(
+        KitchenStation("Grill", "", 2),
+        InvalidRestaurantDataException
+    );
+    REQUIRE_THROWS_AS(
+        KitchenStation("Grill", "BR-1", 0),
+        InvalidRestaurantDataException
+    );
+
+    KitchenStation station("Grill", "BR-1", 2);
+    REQUIRE_THROWS_AS(station.rename(" "), InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(station.updateCapacity(-1),
+                      InvalidRestaurantDataException);
+    REQUIRE_FALSE(station.canAcceptTasks(-1));
+
+    REQUIRE_THROWS_AS(PreparationTask("", "Dish", 1),
+                      InvalidRestaurantDataException);
+    REQUIRE_THROWS_AS(PreparationTask("D1", "", 1),
+                      InvalidRestaurantDataException);
+
+    PreparationTask task("D1", "Burger", 1);
+    station.setActive(false);
+    REQUIRE_THROWS_AS(task.assignStation(station), InvalidOrderStateException);
+
+    station.setActive(true);
+    task.assignStation(station);
+    task.start();
+
+    REQUIRE_THROWS_AS(task.assignStation(station), InvalidOrderStateException);
+    REQUIRE_THROWS_AS(task.start(), InvalidOrderStateException);
+
+    PreparationTask pendingTask("D2", "Salad", 1);
+    REQUIRE_THROWS_AS(pendingTask.complete(), InvalidOrderStateException);
+
+    pendingTask.cancel();
+    REQUIRE(task.getStatus() == PreparationTaskStatus::InProgress);
+    REQUIRE(pendingTask.getStatus() == PreparationTaskStatus::Cancelled);
+    REQUIRE_THROWS_AS(pendingTask.cancel(), InvalidOrderStateException);
+}

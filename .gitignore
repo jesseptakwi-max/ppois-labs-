@@ -56,3 +56,9 @@ audio_collection.acdb
 audio_collection_export.acdb
 backups/
 docs/doxygen/lab2/
+
+# Lab 3 generated files
+lab3/build/
+lab3/build-coverage/
+lab3/restaurant_data.rdb
+lab3/restaurant_data.rdb.tmp
