@@ -62,3 +62,4 @@ lab3/build/
 lab3/build-coverage/
 lab3/restaurant_data.rdb
 lab3/restaurant_data.rdb.tmp
+lab3/docs/doxygen/

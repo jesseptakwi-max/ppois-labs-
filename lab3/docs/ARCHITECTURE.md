@@ -2,55 +2,82 @@
 
 ## 1. Overview
 
-The system uses a layered object-oriented design. Domain entities do not
-depend on the console interface. Services coordinate business operations.
-Storage components persist and restore application data.
+The Restaurant Management System is a C++17 application organised around domain entities, an application coordinator, reporting components, file persistence, and shared utilities.
 
-## 2. Layers
+The design uses object-oriented programming, encapsulation, composition, inheritance for custom exceptions, and standard C++ containers.
 
-### Entities
-Represent restaurant concepts and enforce local invariants:
-restaurant, branch, table, reservation, menu, dish, ingredient, customer,
-order, kitchen, stock, supplier, employee, shift, payment and invoice.
+## 2. Main Components
 
-### Services
-Coordinate multi-entity use cases:
-reservation management, menu management, order processing, kitchen workflow,
-inventory control, purchasing, staffing, payment processing and reporting.
+### Application
+
+`RestaurantApplication` coordinates the main application workflow. It manages the restaurant company, branches, reservations, date-based reservation searches, and saving and reloading application data.
+
+`ReservationEntry` associates a reservation with its branch identifier.
+
+### Domain entities
+
+The `entities` directory contains the business objects for restaurant branches, reservations, dining areas, tables, customers, orders, menus, ingredients, employees, shifts, kitchen operations, suppliers, stock movements, payments, invoices, refunds, and expenses.
+
+Entities encapsulate their data and expose operations through public interfaces.
+
+### Reporting
+
+`ReportingServices.h` defines five reporting components:
+
+- `FinancialReport`
+- `BranchPerformanceReport`
+- `ReservationReport`
+- `InventoryReport`
+- `WorkforceReport`
+
+They calculate summaries from supplied collections of domain objects.
 
 ### Storage
-Provides serialization, parsing, repository interfaces and file-backed
-persistence. Loading data must validate identifiers and relationships.
+
+`StorageService` handles local file persistence. `StoredRecord` represents an entity using its type, identifier, and named fields.
+
+`RestaurantApplication` converts application data to stored records and restores it after loading.
 
 ### Utilities
-Provide identifier generation, date/time handling, monetary calculations
-and reusable validation.
+
+- `DateTimeUtility` validates dates and times.
+- `IDGenerator` generates identifiers.
+- `ValidationService` provides reusable validation.
+- `ValidationResult` and `ValidationIssue` represent validation outcomes.
 
 ### Exceptions
-Provide specific error types for invalid input, missing entities,
-unavailable resources and invalid state transitions.
 
-### CLI
-Provides the numbered menu and user interaction. It calls services rather
-than implementing business rules itself.
+`RestaurantException` is the common base class for specialised application exceptions. These cover invalid data, reservations, branches, orders, stock, employees, payments, and storage.
 
-## 3. Dependency direction
+### Command-line interface
 
-CLI -> Services -> Entities
+`src/main.cpp` provides the interactive interface. Its current workflows cover branch management and reservations, including creation, listing, date-based searching, status updates, and saving.
 
-Services -> Repository interfaces -> Storage implementations
+Not every domain entity has a corresponding CLI menu.
 
-Utilities may be used by entities, services and storage. Entities must not
-depend on the CLI or concrete file-storage implementation.
+## 3. Dependency Direction
+
+1. The command-line interface invokes `RestaurantApplication`.
+2. The application coordinates domain entities and storage.
+3. Domain entities use shared utilities and exceptions where needed.
+4. Reporting components calculate summaries from supplied domain data.
+5. Storage handles record encoding, decoding, and file operations.
 
 ## 4. Persistence
 
-The first version uses a structured local text file. Serialization and
-parsing are separate from business logic. Saving should use a temporary
-file before replacing the previous data file to reduce corruption risk.
+Application data is stored locally in the structured text file `restaurant_data.rdb`.
+
+`StorageService` handles file operations, while `RestaurantApplication` creates and restores stored records.
+
+The runtime data file is excluded from version control.
 
 ## 5. Testing
 
-Test entity invariants, service workflows, exception cases, serialization,
-parsing, repository behavior and application-level use cases. Keep tests
-independent of interactive terminal input.
+The project uses Catch2 version 3 and CTest. Tests are organised across entity, application, reporting, and storage test files.
+
+Run the tests from the repository root:
+
+```bash
+cmake --build lab3/build
+ctest --test-dir lab3/build --output-on-failure
+```

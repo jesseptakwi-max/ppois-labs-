@@ -128,7 +128,7 @@ bool addBranch(RestaurantApplication& app) {
     ContactInformation contact(phone, email, website);
     RestaurantBranch branch(name, address, contact, capacity);
 
-    const std::string branchId = branch.getId();
+    const std::string& branchId = branch.getId();
     app.addBranch(branch);
 
     std::cout << "\nBranch registered successfully.\n"

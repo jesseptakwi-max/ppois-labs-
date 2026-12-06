@@ -2,95 +2,139 @@
 
 ## 1. Purpose
 
-A C++17 console application for managing a restaurant company with one or
-more branches. It supports restaurant operations, menu management, customers,
-orders, kitchen workflows, inventory, suppliers, employees, payments and
-reports.
+The Restaurant Management System is a C++17 software project designed to model the main entities and operations of a restaurant business.
 
-The application manages restaurant information and transactions. It does
-not process real card payments, connect to delivery platforms or control
-physical kitchen equipment.
+It provides a domain model covering restaurant branches, reservations, dining, customers, orders, menus, kitchen operations, suppliers, inventory, employees, and financial transactions.
 
-## 2. Main requirements
+The current interactive application focuses on branch and reservation management, while the wider codebase contains additional domain models and reporting components.
 
-- Manage restaurant branches and their dining areas.
-- Manage tables, reservations and seating.
-- Manage menu categories, dishes, recipes, ingredients and allergens.
-- Register customers and manage loyalty accounts.
-- Create and process dine-in, takeaway and delivery orders.
-- Calculate order totals, discounts, taxes and payment balances.
-- Send orders through kitchen preparation stages.
-- Manage suppliers, stock levels, stock movements and purchase orders.
-- Manage employees, job roles, shifts and attendance.
-- Record payments, invoices and expenses.
-- Generate operational and financial reports.
-- Validate data and relationships.
-- Save and load data using structured local text-file storage.
-- Provide a console menu independent of the domain implementation.
+## 2. Functional Requirements
 
-## 3. Domain rules
+### 2.1 Restaurant and branch management
 
-1. Every branch belongs to a restaurant company.
-2. A table belongs to a dining area, which belongs to a branch.
-3. A reservation must refer to a valid branch and customer.
-4. A reservation cannot be confirmed for an unavailable table.
-5. An order belongs to a branch and has a customer when required by its
-   order type.
-6. An order contains one or more order items.
-7. An order item refers to a menu dish and stores the ordered quantity and
-   price at the time of ordering.
-8. A submitted order cannot be edited as if it were a draft.
-9. Kitchen tickets track preparation independently from payment.
-10. A dish may require multiple ingredients through its recipe.
-11. Stock consumption cannot make available inventory negative.
-12. Purchase orders refer to suppliers and contain purchase order items.
-13. Employee shifts must have valid start and end times.
-14. Payments cannot exceed the outstanding order balance.
-15. Refunds cannot exceed the amount previously paid.
-16. Discounts must satisfy their configured validity conditions.
-17. All monetary calculations use a consistent decimal representation
-    (integer minor currency units).
-18. Persistent data must be validated when loaded.
+The system models a restaurant company and its branches.
 
-## 4. Architectural boundaries
+The current CLI supports:
+- Adding a restaurant branch.
+- Listing registered branches.
 
-- Entities contain domain state and entity-level rules.
-- Services coordinate operations across multiple entities.
-- Repositories and storage components handle persistence.
-- Exceptions represent invalid operations and domain failures.
-- The CLI handles input, output and menu navigation only.
-- Tests exercise domain logic, services and persistence independently
-  of the interactive CLI.
+### 2.2 Reservation management
 
-## 5. Non-functional requirements
+The system models reservations, reservation parties, statuses, and branch associations.
 
-- C++17, CMake and Catch2 v3.
-- Console build and test commands.
-- More than 90% line coverage for the tested domain implementation.
-- clang-tidy static analysis.
-- Methods should generally remain around 20 lines or fewer.
-- Nesting should not exceed three levels.
-- Avoid magic numbers, dead code and unnecessary abstractions.
-- Keep source lines below approximately 150 characters.
-- Use descriptive names and consistent formatting.
-- Do not commit build output, generated coverage files or local data.
+The current CLI supports:
+- Creating reservations for an existing branch.
+- Listing reservations.
+- Searching reservations by date.
+- Updating reservation status.
 
-## 6. Quantitative design targets
+### 2.3 Other domain areas
 
-| Requirement | Minimum | Design target |
-|---|---:|---:|
-| Classes | 50 | 60+ |
-| Fields | 150 | 200+ |
-| Substantive behaviors | 100 | 130+ |
-| Associations | 30 | 40+ |
-| Custom exceptions | 12 | 15 |
+The codebase also contains entities for:
+- Dining areas and tables.
+- Customers, loyalty accounts, discounts, and orders.
+- Menus, dishes, ingredients, recipes, and allergens.
+- Kitchen preparation and stock movements.
+- Suppliers, purchase orders, and goods receipts.
+- Employees, staff roles, shifts, and attendance.
+- Payments, invoices, refunds, and expenses.
 
-These are planned targets. Final counts must be calculated from implemented
-class declarations and substantive method definitions, not this proposal.
+These are implemented domain models. Their presence does not imply that every operation is available through the interactive CLI.
 
-## 7. Initial implementation scope
+### 2.4 Reporting
 
-The first implementation will use local structured text-file storage.
-It will not require a database server, network service or external payment
-provider. The menu will provide practical demonstrations of the core
-restaurant workflows.
+Reporting components calculate:
+- Financial summaries.
+- Branch performance summaries.
+- Reservation statistics.
+- Inventory movement summaries.
+- Workforce summaries.
+
+## 3. Domain and Validation Rules
+
+The system uses validation and domain-specific exceptions to help protect data integrity.
+
+Examples include:
+- Required values must not be empty.
+- Numeric values that represent quantities or amounts must satisfy relevant positive-value constraints.
+- Dates and times are validated using shared utility functions.
+- Reservation statuses use a defined enumeration.
+- Payment, invoice, refund, expense, and shift states use enumerated values.
+- Invalid operations can raise specialised exceptions.
+
+Exact rules are implemented in the relevant entity and utility classes.
+
+## 4. Architecture and Technical Requirements
+
+- Language: C++.
+- Standard: C++17.
+- Build system: CMake.
+- Testing framework: Catch2 version 3.
+- Test runner: CTest.
+- Persistence: structured local text-file storage.
+- Application interface: interactive command-line interface.
+
+The application is organised into entity, application, reporting, storage, utility, exception, and test components.
+
+## 5. Non-Functional Requirements
+
+### Maintainability
+
+Related classes and responsibilities are separated into headers and source files.
+
+### Reliability
+
+Validation, domain-specific exceptions, and automated tests help detect invalid data and unexpected conditions.
+
+### Portability
+
+The project uses standard C++17 and CMake to support compatible development environments.
+
+### Testability
+
+Core functionality is separated from interactive input so that automated tests can exercise application components.
+
+### Data persistence
+
+Application data can be saved locally and restored when the application starts.
+
+## 6. Current Implementation Status
+
+The following capabilities are available in the current interactive CLI:
+
+| Capability | Status |
+|---|---|
+| Add restaurant branch | Implemented |
+| List restaurant branches | Implemented |
+| Create reservation | Implemented |
+| List reservations | Implemented |
+| Search reservations by date | Implemented |
+| Update reservation status | Implemented |
+| Save application data | Implemented |
+| Load application data | Implemented |
+| Interactive management of every domain entity | Not exposed in current CLI |
+
+The wider domain model and reporting components are documented separately in `CLASS_REFERENCE.md`.
+
+## 7. Quantitative Design Information
+
+The current entity headers declare:
+- 46 domain entity classes.
+- 16 domain enumerations.
+
+The wider project also includes application, reporting, storage, utility, and exception classes.
+
+The exception hierarchy contains 18 classes, including the common base exception.
+
+These are source declaration counts, not counts of user-facing menu operations.
+
+## 8. Future Development
+
+Potential future extensions include:
+- Interactive management of menus, orders, staff, inventory, and finances.
+- More comprehensive end-to-end workflows.
+- Additional reporting and export options.
+- Improved persistence recovery and data integrity mechanisms.
+- A graphical user interface.
+
+Future work should be distinguished from functionality currently implemented and tested.

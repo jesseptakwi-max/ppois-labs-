@@ -6,7 +6,7 @@
 #include <sstream>
 
 namespace {
-const std::string FILE_HEADER = "RESTAURANT_DB\t1";
+constexpr char FILE_HEADER[] = "RESTAURANT_DB\t1";
 const char HEX_DIGITS[] = "0123456789ABCDEF";
 
 int hexValue(char character) {
@@ -241,8 +241,9 @@ std::string StorageService::encode(const std::string& value) {
             result += static_cast<char>(character);
         } else {
             result += '%';
-            result += HEX_DIGITS[character >> 4];
-            result += HEX_DIGITS[character & 0x0F];
+            const unsigned int byte = static_cast<unsigned int>(character);
+            result += HEX_DIGITS[byte >> 4U];
+            result += HEX_DIGITS[byte & 0x0FU];
         }
     }
 
@@ -268,7 +269,10 @@ std::string StorageService::decode(const std::string& value) {
             throw StorageException("Invalid encoded value in storage file.");
         }
 
-        result += static_cast<char>((high << 4) | low);
+        const unsigned int decodedByte =
+            (static_cast<unsigned int>(high) << 4U) |
+            static_cast<unsigned int>(low);
+        result += static_cast<char>(decodedByte);
         index += 2;
     }
 
