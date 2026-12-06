@@ -194,7 +194,7 @@ The specialised exceptions provide more precise error categories while retaining
 
 The following relationships are derived from object-valued members, collections, pointer members, method parameters, and stored identifiers in the declarations. An identifier association does not by itself imply C++ object ownership or enforce referential integrity.
 
-### 6.1 Direct object and collection relationships
+### 6.1 Object-valued members and maintained collections
 
 | No. | Source | Target | Relationship |
 |---:|---|---|---|
@@ -203,7 +203,7 @@ The following relationships are derived from object-valued members, collections,
 | 3 | `RestaurantBranch` | `Address` | Branch contains an address value |
 | 4 | `RestaurantBranch` | `ContactInformation` | Branch contains contact information |
 | 5 | `RestaurantApplication` | `RestaurantCompany` | Application contains the company model |
-| 6 | `RestaurantApplication` | `StorageService` | Application uses its storage service |
+| 6 | `RestaurantApplication` | `StorageService` | Application holds and uses a storage service member |
 | 7 | `RestaurantApplication` | `ReservationEntry` | Application maintains reservation entries |
 | 8 | `ReservationEntry` | `Reservation` | Entry contains a reservation value |
 | 9 | `Reservation` | `ReservationParty` | Reservation contains party details |
