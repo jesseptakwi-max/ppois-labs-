@@ -2,32 +2,25 @@
 
 ## 1. Project Overview
 
-The Restaurant Management System is a C++17 application developed for
-PPOIS Lab 3.
+The Restaurant Management System is a C++17 application developed for PPOIS Lab 3.
 
-The project models a restaurant management domain, including restaurant
-branches, reservations, dining, menus, customer orders, inventory,
-employees, financial records, and reporting.
+The project models a restaurant management domain, including restaurant branches, reservations, dining, menus, customer orders, inventory, employees, financial records, and reporting.
 
-The current console application exposes workflows for managing
-restaurant branches and reservations. Other domain areas are represented
-by implemented entities, supporting functionality, and automated tests;
-they are not all available through the interactive menu.
+The current console application exposes workflows for managing restaurant branches and reservations. Other domain areas are represented by implemented entities, supporting functionality, and automated tests; they are not all available through the interactive menu.
 
-The application uses structured local-file storage and does not require
-a database server.
+The application uses structured local-file storage and does not require a database server.
 
 ## 2. Technologies
 
--   C++17
--   CMake
--   Catch2 v3
--   CTest
--   clang-tidy
--   Doxygen
--   Graphviz
--   gcovr
--   Homebrew LLVM (macOS)
+- C++17
+- CMake
+- Catch2 v3
+- CTest
+- clang-tidy
+- Doxygen
+- Graphviz
+- gcovr
+- GCC / LLVM
 
 ## 3. Project Structure
 
@@ -57,108 +50,147 @@ lab3/
 │   ├── QUESTIONS.md
 │   ├── SPECIFICATION.md
 │   └── TEST_PLAN.md
-└── build/                 # Generated build files
+├── build/                 # Generated normal build
+└── build-coverage/        # Generated coverage build
 ```
 
 The `include/` directory contains public headers, while `src/` contains their implementations. Tests are organized separately under `tests/`.
-```
 
 ## 4. Requirements
 
--   C++17-compatible compiler
--   CMake 3.16 or newer
--   Catch2 v3
--   Git
+Required:
 
-Additional tools are required for optional static analysis, coverage,
-and API documentation.
+- C++17-compatible compiler
+- CMake 3.16 or newer
+- Catch2 v3
+- Git
+
+Additional tools for development and quality assurance:
+
+- gcovr for code coverage
+- LLVM for macOS coverage and static analysis
+- clang-tidy for static analysis
+- Doxygen and Graphviz for API documentation
 
 ## 5. Installation
 
-### macOS
+All commands in this README are intended to be executed from inside the `lab3/` directory.
 
-Install the required dependencies using Homebrew:
+### Enter the project directory
 
-``` bash
+From a new terminal:
+
+```bash
+cd ~/ppois-labs-/lab3
+```
+
+Verify your location:
+
+```bash
+pwd
+```
+
+### macOS dependencies
+
+Install dependencies using Homebrew:
+
+```bash
 brew install cmake catch2 llvm doxygen graphviz
 ```
 
 Install gcovr:
 
-``` bash
+```bash
 python3 -m pip install gcovr
 ```
 
-### Linux
+Verify installations:
 
-Install CMake, a C++17 compiler, Catch2 v3, Doxygen, Graphviz, and gcovr
-using the package manager available on your distribution.
+```bash
+cmake --version
+brew --prefix catch2
+"$(brew --prefix llvm)/bin/clang-tidy" --version
+"$(brew --prefix llvm)/bin/llvm-cov" --version
+gcovr --version
+doxygen --version
+```
+
+### Linux dependencies
+
+Install CMake, a C++17 compiler, Catch2 v3, Doxygen, Graphviz, gcovr, and clang-tidy using the package manager available on your distribution.
+
+For Ubuntu:
+
+```bash
+sudo apt-get update
+sudo apt-get install --yes cmake g++ catch2 gcovr clang-tidy doxygen graphviz
+```
 
 ## 6. Building the Application
 
-Run these commands from the repository root.
-
 ### Configure the project
 
-``` bash
-cmake -S lab3 -B lab3/build
+```bash
+cmake -S . -B build
 ```
 
-### Compile
+### Compile the application and tests
 
-``` bash
-cmake --build lab3/build --parallel 2
+```bash
+cmake --build build --parallel 2
 ```
 
-The application executable is generated at:
+### Build only the application
 
-``` text
-lab3/build/restaurant_management
+```bash
+cmake --build build --target restaurant_management --parallel 2
 ```
 
-The test executable is generated at:
+### Build only the tests
 
-``` text
-lab3/build/restaurant_tests
+```bash
+cmake --build build --target restaurant_tests --parallel 2
+```
+
+The generated executables are:
+
+```text
+build/restaurant_management
+build/restaurant_tests
 ```
 
 ### Clean rebuild
 
-To remove the existing build directory and configure from scratch:
+To remove the existing normal build and configure everything again:
 
-``` bash
-rm -rf lab3/build
-cmake -S lab3 -B lab3/build
-cmake --build lab3/build --parallel 2
+```bash
+rm -rf build
+
+cmake -S . -B build
+
+cmake --build build --parallel 2
 ```
 
 ## 7. Running the Application
 
-From the repository root:
+Start the application:
 
-``` bash
-./lab3/build/restaurant_management
-```
-
-Alternatively:
-
-``` bash
-cd lab3
+```bash
 ./build/restaurant_management
 ```
 
 ### Available console operations
 
-  Option   Operation
-  -------- -----------------------------
-  1        Add restaurant branch
-  2        List restaurant branches
-  3        Create reservation
-  4        List all reservations
-  5        Search reservations by date
-  6        Update reservation status
-  7        Save data
-  0        Save and exit
+| Option | Operation |
+|---|---|
+| 1 | Add restaurant branch |
+| 2 | List restaurant branches |
+| 3 | Create reservation |
+| 4 | List all reservations |
+| 5 | Search reservations by date |
+| 6 | Update reservation status |
+| 7 | Save data |
+| 0 | Save and exit |
 
 The application also attempts to save data when terminal input ends.
 
@@ -166,83 +198,104 @@ The application also attempts to save data when terminal input ends.
 
 Creating a reservation requires an existing restaurant branch.
 
-The application collects: - Restaurant branch ID - Guest name - Contact
-phone - Party size - Reservation date - Reservation time - Reservation
-duration - Optional special requests and notes
+The application collects:
+
+- Restaurant branch ID
+- Guest name
+- Contact phone
+- Party size
+- Reservation date
+- Reservation time
+- Reservation duration
+- Optional special requests and notes
 
 Reservation statuses can be updated through the menu.
 
 ## 8. Architecture
 
-The project follows an object-oriented design with separation between
-application coordination, domain entities, reporting, persistence, and
-reusable utilities.
+The project follows an object-oriented design with separation between application coordination, domain entities, reporting, persistence, and reusable utilities.
 
 ### Application Layer
 
 `RestaurantApplication` coordinates the main application workflows.
 
-Responsibilities include: - Managing the restaurant company. -
-Registering restaurant branches. - Creating reservations. - Finding
-reservations. - Searching reservations by date. - Coordinating
-persistence.
+Responsibilities include:
+
+- Managing the restaurant company
+- Registering restaurant branches
+- Creating reservations
+- Finding reservations
+- Searching reservations by date
+- Coordinating persistence
 
 ### Domain Layer
 
 Domain entities represent the restaurant management concepts.
 
-Implemented entity groups include: - Company, branch, address, and
-contact information. - Reservations and reservation parties. - Dining
-areas and tables. - Menu categories, dishes, ingredients, and recipes. -
-Customers, loyalty accounts, discounts, and orders. - Kitchen operations
-and inventory. - Suppliers, purchase orders, and goods receipts. -
-Employees, roles, shifts, and attendance. - Payments, invoices, refunds,
-and expenses.
+Implemented entity groups include:
+
+- Company, branch, address, and contact information
+- Reservations and reservation parties
+- Dining areas and tables
+- Menu categories, dishes, ingredients, and recipes
+- Customers, loyalty accounts, discounts, and orders
+- Kitchen operations and inventory
+- Suppliers, purchase orders, and goods receipts
+- Employees, roles, shifts, and attendance
+- Payments, invoices, refunds, and expenses
 
 ### Reporting and Storage
 
-Reporting functionality includes: - Financial reports. - Branch
-performance reports. - Reservation reports. - Inventory reports. -
-Workforce reports.
+Reporting functionality includes:
 
-`StorageService` provides structured local-file persistence.
-`RestaurantApplication` coordinates saving and restoring application
-records.
+- Financial reports
+- Branch performance reports
+- Reservation reports
+- Inventory reports
+- Workforce reports
+
+`StorageService` provides structured local-file persistence. `RestaurantApplication` coordinates saving and restoring application records.
 
 ### Utilities
 
-Reusable utilities provide: - Identifier generation. - Date and time
-validation. - Input validation.
+Reusable utilities provide:
+
+- Identifier generation
+- Date and time validation
+- Input validation
 
 ### Exceptions
 
-Custom exception classes represent invalid data and application errors,
-including reservation, branch, menu, customer, employee, payment, and
-storage failures.
+Custom exception classes represent invalid data and application errors, including reservation, branch, menu, customer, employee, payment, and storage failures.
 
 ### CLI Layer
 
-`main.cpp` handles: - User input. - Menu navigation. - Console output. -
-Displaying application errors.
+`main.cpp` handles:
 
-Business operations are delegated to `RestaurantApplication` and the
-domain model.
+- User input
+- Menu navigation
+- Console output
+- Displaying application errors
+
+Business operations are delegated to `RestaurantApplication` and the domain model.
 
 ## 9. Persistence
 
 Application data is stored locally in:
 
-``` text
-lab3/restaurant_data.rdb
+```text
+restaurant_data.rdb
 ```
 
 The storage file is generated when the application saves its data.
 
-The application supports: - Saving records. - Loading stored records. -
-Restoring application state.
+The application supports:
 
-The runtime data file is local application data and should not be
-committed to version control.
+- Saving records
+- Loading stored records
+- Restoring application state
+
+The runtime data file is local application data and should not be committed to version control.
 
 ## 10. Testing
 
@@ -250,77 +303,148 @@ The project uses Catch2 v3 and CTest.
 
 ### Run all tests
 
-``` bash
-ctest --test-dir lab3/build --output-on-failure
+```bash
+ctest --test-dir build --output-on-failure
 ```
 
 ### Run the test executable directly
 
-``` bash
-./lab3/build/restaurant_tests
+```bash
+./build/restaurant_tests
+```
+
+### Run tests with verbose output
+
+```bash
+ctest --test-dir build --verbose
 ```
 
 ### Rebuild and test
 
-``` bash
-cmake --build lab3/build --parallel 2
-ctest --test-dir lab3/build --output-on-failure
+```bash
+cmake --build build --parallel 2
+
+ctest --test-dir build --output-on-failure
 ```
 
-The test suite is divided into modules covering: - Application
-workflows. - Foundation utilities and validation. - Restaurant
-entities. - Dining entities. - Menu entities. - Customer order
-entities. - Operational entities. - Staff entities. - Financial
-entities. - Reporting services. - Storage and persistence.
+The test suite is divided into modules covering:
 
-The latest verified test run passed all 173 tests. Run the commands
-above to verify the current build.
+- Application workflows
+- Foundation utilities and validation
+- Restaurant entities
+- Dining entities
+- Menu entities
+- Customer order entities
+- Operational entities
+- Staff entities
+- Financial entities
+- Reporting services
+- Storage and persistence
+
+The previously verified test suite passed all 173 tests. Run the commands above to verify the current build.
 
 ## 11. Code Coverage
 
-Coverage is generated separately from the normal build using compiler
-coverage instrumentation, `gcovr`, and Homebrew LLVM.
+Coverage is generated separately from the normal build using compiler coverage instrumentation and gcovr.
+
+On macOS, Homebrew LLVM is used to process GCC-compatible coverage data through an LLVM gcov wrapper.
+
+The coverage report excludes the interactive `src/main.cpp` file and measures the `restaurant_core` source files.
 
 ### Install dependencies
-
-Install these tools once:
 
 ```bash
 brew install llvm
 python3 -m pip install gcovr
 ```
 
-### Build, test, and generate the coverage report
-
-Run this complete command block from any directory. It recreates the
-coverage build, runs the full test suite, calculates coverage, and opens
-the detailed HTML report.
+### Configure a fresh coverage build
 
 ```bash
-cd ~/ppois-labs-
+rm -rf build-coverage
+
+cmake -S . -B build-coverage \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+  -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+```
+
+### Build the coverage version
+
+```bash
+cmake --build build-coverage --parallel 2
+```
+
+### Run all tests
+
+```bash
+ctest --test-dir build-coverage --output-on-failure
+```
+
+### Generate the macOS LLVM gcov wrapper
+
+```bash
+GCOV_WRAPPER="$PWD/build-coverage/llvm-gcov-wrapper"
+
+printf '%s\n' \
+  '#!/bin/sh' \
+  "exec \"$(brew --prefix llvm)/bin/llvm-cov\" gcov \"\$@\"" \
+  > "$GCOV_WRAPPER"
+
+chmod +x "$GCOV_WRAPPER"
+```
+
+### Generate the coverage summary and HTML report
+
+```bash
+gcovr \
+  --root "$PWD" \
+  --gcov-object-directory "$PWD/build-coverage" \
+  --gcov-executable "$PWD/build-coverage/llvm-gcov-wrapper" \
+  --filter '^src/.*\.cpp$' \
+  --exclude '^src/main\.cpp$' \
+  --fail-under-line 90.01 \
+  --print-summary \
+  --html-details "$PWD/build-coverage/coverage.html" \
+  "$PWD/build-coverage/CMakeFiles/restaurant_core.dir"
+```
+
+### Open the HTML report
+
+```bash
+open build-coverage/coverage.html
+```
+
+### Complete coverage workflow
+
+The following block performs all coverage steps in sequence:
+
+```bash
 set -e
 
 echo "========== CLEAN COVERAGE BUILD =========="
-rm -rf lab3/build-coverage
+rm -rf build-coverage
 
 echo ""
 echo "========== CONFIGURE =========="
-cmake -S lab3 -B lab3/build-coverage \
+cmake -S . -B build-coverage \
   -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
   -DCMAKE_EXE_LINKER_FLAGS="--coverage"
 
 echo ""
 echo "========== BUILD =========="
-cmake --build lab3/build-coverage --parallel 2
+cmake --build build-coverage --parallel 2
 
 echo ""
 echo "========== RUN ALL TESTS =========="
-ctest --test-dir lab3/build-coverage --output-on-failure
+ctest --test-dir build-coverage --output-on-failure
 
 echo ""
 echo "========== CREATE LLVM GCOV WRAPPER =========="
-GCOV_WRAPPER="$PWD/lab3/build-coverage/llvm-gcov-wrapper"
+GCOV_WRAPPER="$PWD/build-coverage/llvm-gcov-wrapper"
 
 printf '%s\n' \
   '#!/bin/sh' \
@@ -333,95 +457,88 @@ echo ""
 echo "========== GENERATE COVERAGE REPORT =========="
 gcovr \
   --root "$PWD" \
-  --gcov-object-directory "$PWD/lab3/build-coverage" \
-  --gcov-executable "$PWD/lab3/build-coverage/llvm-gcov-wrapper" \
-  --filter '^lab3/src/.*\.cpp$' \
-  --exclude '^lab3/src/main\.cpp$' \
+  --gcov-object-directory "$PWD/build-coverage" \
+  --gcov-executable "$PWD/build-coverage/llvm-gcov-wrapper" \
+  --filter '^src/.*\.cpp$' \
+  --exclude '^src/main\.cpp$' \
+  --fail-under-line 90.01 \
   --print-summary \
-  --html-details "$PWD/lab3/build-coverage/coverage.html" \
-  "$PWD/lab3/build-coverage/CMakeFiles/restaurant_core.dir"
+  --html-details "$PWD/build-coverage/coverage.html" \
+  "$PWD/build-coverage/CMakeFiles/restaurant_core.dir"
 
 echo ""
 echo "========== HTML REPORT =========="
-ls -lh lab3/build-coverage/coverage.html
-open lab3/build-coverage/coverage.html
+ls -lh build-coverage/coverage.html
+
+open build-coverage/coverage.html
 
 echo ""
 echo "========== COVERAGE COMPLETE =========="
 ```
 
-The report measures the covered source files in `restaurant_core`.
-The interactive `main.cpp` is excluded from the coverage calculation.
+The coverage threshold is more than 90%.
 
-### Coverage notes
-
-- Coverage uses a separate build directory so normal builds remain
-  unaffected.
-- The command recreates the coverage build directory before each
-  measurement to avoid stale or incompatible `.gcda` files.
-- Coverage percentages depend on the tests executed and may change as
-  the implementation evolves.
-- The generated coverage directory is build output and should not be
-  committed to version control.
+The coverage directory is generated build output and should not be committed.
 
 ## 12. Static Analysis
 
-The project uses **clang-tidy** to identify potential bugs, performance issues, and suspicious code patterns.
+The project uses clang-tidy to identify potential bugs, performance issues, and suspicious code patterns.
 
-Install LLVM if it is not already installed:
+### Install LLVM
 
 ```bash
 brew install llvm
 ```
 
-Configure the build directory with a compilation database and build the project:
+### Generate the compilation database
 
 ```bash
-cmake -S lab3 -B lab3/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-cmake --build lab3/build --parallel 2
+cmake -S . -B build \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ```
 
-Run clang-tidy from the repository root:
+Build the project:
 
 ```bash
-cd lab3
+cmake --build build --parallel 2
+```
 
-"$(brew --prefix llvm)/bin/clang-tidy" \
+### Run clang-tidy
+
+```bash
+find src -name '*.cpp' -print0 | \
+xargs -0 "$(brew --prefix llvm)/bin/clang-tidy" \
   -p build \
-  --checks="clang-analyzer-*,bugprone-*,-bugprone-easily-swappable-parameters,performance-*,-performance-enum-size" \
-  --header-filter=".*" \
-  src/*.cpp \
-  src/*/*.cpp
+  --checks='clang-analyzer-*,bugprone-*,-bugprone-easily-swappable-parameters,performance-*,-performance-enum-size'
 ```
 
-The analysis covers the application source files and enables Clang static-analyzer, bug-prone, and performance checks. Two checks are excluded to avoid unwanted parameter and enum-size diagnostics.
+This runs static analysis on the C++ source files using the Clang static analyzer, bug-prone, and performance checks.
 
-The project source files were processed successfully with no actionable warnings reported in project code. Diagnostics from non-user code, such as dependencies and system headers, were suppressed.
+Two checks are excluded to avoid unwanted parameter and enum-size diagnostics.
 
 ## 13. API Documentation with Doxygen
 
 The project includes a Doxygen configuration file:
 
-``` text
-lab3/Doxyfile
+```text
+Doxyfile
 ```
 
 ### Install dependencies
 
-``` bash
+```bash
 brew install doxygen graphviz
 ```
 
 ### Generate documentation
 
-``` bash
-cd ~/ppois-labs-/lab3
+```bash
 doxygen Doxyfile
 ```
 
-### Open the generated documentation
+### Open generated documentation
 
-``` bash
+```bash
 open docs/doxygen/html/index.html
 ```
 
@@ -429,76 +546,233 @@ Doxygen generates HTML documentation and diagrams using Graphviz.
 
 Generated documentation is placed in:
 
-``` text
-lab3/docs/doxygen/
+```text
+docs/doxygen/
 ```
 
 The generated files are local build output and should not be committed.
 
 ## 14. Additional Project Documentation
 
-The `lab3/docs/` directory contains the following documents:
+The `docs/` directory contains the following documents:
 
-  Document               Description
-  ---------------------- --------------------------------------------
-  `SPECIFICATION.md`     Functional and non-functional requirements
-  `ARCHITECTURE.md`      System architecture and design
-  `CLASS_REFERENCE.md`   Domain classes and relationships
-  `TEST_PLAN.md`         Testing strategy and test coverage
-  `QUESTIONS.md`         Project-related questions and explanations
+| Document | Description |
+|---|---|
+| `SPECIFICATION.md` | Functional and non-functional requirements |
+| `ARCHITECTURE.md` | System architecture and design |
+| `CLASS_REFERENCE.md` | Domain classes and relationships |
+| `TEST_PLAN.md` | Testing strategy and test coverage |
+| `QUESTIONS.md` | Project-related questions and explanations |
 
 ## 15. Current Scope and Limitations
 
-The current console interface exposes branch and reservation management
-workflows.
+The current console interface exposes branch and reservation management workflows.
 
-Other domain areas have implemented entities, supporting functionality,
-and automated tests, but are not all exposed through the interactive
-console menu.
+Other domain areas have implemented entities, supporting functionality, and automated tests, but are not all exposed through the interactive console menu.
 
-The application uses local structured-file persistence rather than a
-database server.
+The application uses local structured-file persistence rather than a database server.
 
 ## 16. Future Improvements
 
-Possible extensions include: - Expanding the console interface to cover
-additional domain areas. - Adding more advanced search and filtering. -
-Introducing database-backed persistence. - Adding a graphical user
-interface. - Extending integration and end-to-end testing.
+Possible extensions include:
 
-## 17. Version Control
+- Expanding the console interface to cover additional domain areas
+- Adding more advanced search and filtering
+- Introducing database-backed persistence
+- Adding a graphical user interface
+- Extending integration and end-to-end testing
+
+## 17. Version Control and GitHub Actions
 
 Development takes place on the feature branch:
 
-``` bash
+```bash
 git switch feature/lab3-restaurant-management
 ```
 
-Check the current branch and working tree:
+### Check the current branch and working tree
 
-``` bash
+```bash
 git status
+
 git branch --show-current
 ```
 
-Review changes before committing:
+### Review changes
 
-``` bash
+```bash
 git diff --check
+
 git diff
 ```
 
-Commit completed work with descriptive messages:
+### Stage the README change
 
-``` bash
-git add lab3/README.md lab3/docs lab3/Doxyfile .gitignore
-git commit -m "docs(lab3): complete project documentation"
+Run from inside `lab3/`:
+
+```bash
+git add README.md
 ```
 
-Changes should be submitted through a pull request rather than pushed
-directly to `main`.
+For changes to other Lab 3 files, use their paths relative to `lab3/`, for example:
 
-## 18. License
+```bash
+git add docs Doxyfile
+```
 
-This project was developed for educational purposes as part of the PPOIS
-coursework.
+For changes to the repository-level `.gitignore`:
+
+```bash
+git add ../.gitignore
+```
+
+### Commit completed work
+
+```bash
+git commit -m "docs(lab3): standardize project commands"
+```
+
+### Push the feature branch
+
+```bash
+git push origin feature/lab3-restaurant-management
+```
+
+Changes should be submitted through a pull request rather than pushed directly to `main`.
+
+### GitHub Actions
+
+The project includes two GitHub Actions workflows:
+
+- `lab3.yml` builds the project, runs tests, verifies code coverage, and performs static analysis.
+- `lab3-release.yml` builds and tests Linux and macOS applications and publishes release packages when a matching release tag is pushed.
+
+The CI workflow uses Linux GCC coverage instrumentation and enforces the same coverage threshold of more than 90%.
+
+### Create a release
+
+Release tags follow this naming convention:
+
+```text
+lab3-v1.0.0
+```
+
+To create a new release tag after merging approved changes:
+
+```bash
+git tag -a lab3-v1.0.1 -m "PPOIS Lab 3 Restaurant Management v1.0.1"
+
+git push origin lab3-v1.0.1
+```
+
+Replace the version with the next appropriate release version.
+
+The release workflow builds Linux and macOS packages and publishes them to GitHub Releases.
+
+## 18. Cleaning Generated Files
+
+### Remove the normal build
+
+```bash
+rm -rf build
+```
+
+### Remove the coverage build
+
+```bash
+rm -rf build-coverage
+```
+
+### Remove generated Doxygen documentation
+
+```bash
+rm -rf docs/doxygen
+```
+
+### Remove all generated build and documentation directories
+
+```bash
+rm -rf build build-coverage docs/doxygen
+```
+
+Runtime application data in `restaurant_data.rdb` is separate from build output. Do not remove it unless you intentionally want to reset the local application data.
+
+## 19. Troubleshooting
+
+### CMake cannot find Catch2
+
+On macOS:
+
+```bash
+brew install catch2
+```
+
+Then configure and rebuild:
+
+```bash
+cmake -S . -B build
+
+cmake --build build --parallel 2
+```
+
+### The test executable cannot be found
+
+Make sure the test target has been built:
+
+```bash
+cmake --build build --target restaurant_tests --parallel 2
+```
+
+### The coverage report cannot find gcov
+
+Verify LLVM is installed:
+
+```bash
+brew install llvm
+```
+
+Verify the LLVM coverage tool:
+
+```bash
+"$(brew --prefix llvm)/bin/llvm-cov" --version
+```
+
+Recreate the coverage build using Section 11.
+
+### The Doxygen HTML report cannot be found
+
+Regenerate the documentation:
+
+```bash
+doxygen Doxyfile
+```
+
+Then open:
+
+```bash
+open docs/doxygen/html/index.html
+```
+
+### Commands cannot find build directories
+
+Check the current directory:
+
+```bash
+pwd
+```
+
+It should end with:
+
+```text
+/ppois-labs-/lab3
+```
+
+If necessary, enter the correct directory:
+
+```bash
+cd ~/ppois-labs-/lab3
+```
+
+## 20. License
+
+This project was developed for educational purposes as part of the PPOIS coursework.
