@@ -63,3 +63,11 @@ lab3/build-coverage/
 lab3/restaurant_data.rdb
 lab3/restaurant_data.rdb.tmp
 lab3/docs/doxygen/
+
+# Lab 4 generated files
+lab4/build/
+lab4/build-coverage/
+lab4/docs/doxygen/
+lab4/coverage/
+lab4/*.gcda
+lab4/*.gcno
