@@ -915,42 +915,7 @@ public:
         );
     }
 
-    [[nodiscard]] std::string to_string() const {
-        std::ostringstream output;
-
-        output << "Vertices: [";
-        bool first_vertex = true;
-
-        for (auto vertex = cbegin(); vertex != cend(); ++vertex) {
-            if (!first_vertex) {
-                output << ", ";
-            }
-
-            output << *vertex;
-            first_vertex = false;
-        }
-
-        output << "]\nEdges: [";
-        bool first_edge = true;
-
-        for (
-            auto edge = edges_cbegin();
-            edge != edges_cend();
-            ++edge
-        ) {
-            if (!first_edge) {
-                output << ", ";
-            }
-
-            const auto endpoints = *edge;
-            output << "(" << endpoints.first
-                   << " -> " << endpoints.second << ")";
-            first_edge = false;
-        }
-
-        output << "]";
-        return output.str();
-    }
+    [[nodiscard]] std::string to_string() const;
 
     [[nodiscard]] bool empty() const noexcept {
         return vertices_.empty();
@@ -1333,7 +1298,48 @@ std::ostream& operator<<(
     std::ostream& output,
     const OrthogonalGraph<T>& graph
 ) {
-    return output << graph.to_string();
+    output << "Vertices: [";
+    bool first_vertex = true;
+
+    std::for_each(
+        graph.cbegin(),
+        graph.cend(),
+        [&output, &first_vertex](const T& vertex) {
+            if (!first_vertex) {
+                output << ", ";
+            }
+
+            output << vertex;
+            first_vertex = false;
+        }
+    );
+
+    output << "]\nEdges: [";
+    bool first_edge = true;
+
+    std::for_each(
+        graph.edges_cbegin(),
+        graph.edges_cend(),
+        [&output, &first_edge](const std::pair<T, T>& endpoints) {
+            if (!first_edge) {
+                output << ", ";
+            }
+
+            output << "(" << endpoints.first
+                   << " -> " << endpoints.second << ")";
+            first_edge = false;
+        }
+    );
+
+    output << "]";
+    return output;
+}
+
+template <typename T>
+std::string OrthogonalGraph<T>::to_string() const {
+    std::ostringstream output;
+    output << *this;
+    return output.str();
 }
 
 template <typename T>
