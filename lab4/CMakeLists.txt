@@ -34,3 +34,9 @@ target_link_libraries(lab4_tests PRIVATE
 
 include(Catch)
 catch_discover_tests(lab4_tests)
+
+add_executable(lab4_sorting
+    src/main.cpp
+)
+
+target_link_libraries(lab4_sorting PRIVATE lab4_core)
