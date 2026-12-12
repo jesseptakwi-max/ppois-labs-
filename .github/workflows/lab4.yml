@@ -1,0 +1,92 @@
+name: C++ Lab 4 Generic Programming
+
+on:
+  push:
+    branches:
+      - main
+      - feature/lab4-generic-programming
+    paths:
+      - 'lab4/**'
+      - '.github/workflows/lab4.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'lab4/**'
+      - '.github/workflows/lab4.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-coverage:
+    name: Build, test, coverage, static analysis and documentation
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            cmake \
+            g++ \
+            catch2 \
+            gcovr \
+            clang-tidy \
+            doxygen \
+            graphviz
+
+      - name: Configure Lab 4 with coverage
+        working-directory: lab4
+        run: |
+          cmake -S . -B build-coverage \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DLAB4_ENABLE_COVERAGE=ON
+
+      - name: Build Lab 4
+        working-directory: lab4
+        run: cmake --build build-coverage --parallel 2
+
+      - name: Run all Lab 4 tests
+        working-directory: lab4
+        run: ctest --test-dir build-coverage --output-on-failure
+
+      - name: Verify Lab 4 line coverage above 90 percent
+        working-directory: lab4
+        run: |
+          mkdir -p coverage
+          gcovr \
+            --root . \
+            --object-directory build-coverage \
+            --filter 'include/' \
+            --exclude 'src/main.cpp' \
+            --html-details coverage/index.html \
+            --fail-under-line 90.01 \
+            --print-summary
+
+      - name: Run Lab 4 static analysis
+        working-directory: lab4
+        run: |
+          find src tests -name '*.cpp' -print0 | \
+            xargs -0 clang-tidy \
+              -p build-coverage \
+              --checks='clang-analyzer-*,bugprone-*,-bugprone-easily-swappable-parameters,performance-*,-performance-enum-size'
+
+      - name: Generate Doxygen documentation
+        working-directory: lab4
+        run: doxygen Doxyfile
+
+      - name: Upload coverage and documentation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab4-quality-reports
+          path: |
+            lab4/coverage/
+            lab4/docs/doxygen/html/
+          if-no-files-found: ignore
