@@ -6,6 +6,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(LAB4_ENABLE_COVERAGE "Enable coverage instrumentation for tests" OFF)
+
 if(MSVC)
     add_compile_options(/W4 /permissive-)
 else()
@@ -32,6 +34,15 @@ target_link_libraries(lab4_tests PRIVATE
     lab4_core
     Catch2::Catch2WithMain
 )
+
+if(LAB4_ENABLE_COVERAGE)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(lab4_tests PRIVATE --coverage -O0 -g)
+        target_link_options(lab4_tests PRIVATE --coverage)
+    else()
+        message(FATAL_ERROR "Coverage is configured only for Clang and GCC.")
+    endif()
+endif()
 
 include(Catch)
 catch_discover_tests(lab4_tests)
