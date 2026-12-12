@@ -23,6 +23,7 @@ target_include_directories(lab4_core INTERFACE
 enable_testing()
 
 add_executable(lab4_tests
+    tests/graph/orthogonal_graph_tests.cpp
     tests/sorting/merge_sort_tests.cpp
     tests/sorting/bozo_sort_tests.cpp
 )
