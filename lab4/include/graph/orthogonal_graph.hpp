@@ -540,8 +540,8 @@ public:
     OrthogonalGraph() = default;
     ~OrthogonalGraph() = default;
 
-    OrthogonalGraph(const OrthogonalGraph&) = delete;
-    OrthogonalGraph& operator=(const OrthogonalGraph&) = delete;
+    OrthogonalGraph(const OrthogonalGraph& other);
+    OrthogonalGraph& operator=(const OrthogonalGraph& other);
 
     [[nodiscard]] iterator begin() noexcept {
         return iterator(vertices_.begin());
@@ -1186,6 +1186,36 @@ private:
         }
     }
 };
+
+template <typename T>
+OrthogonalGraph<T>::OrthogonalGraph(const OrthogonalGraph& other) {
+    for (const Vertex& vertex : other.vertices_) {
+        vertices_.emplace_back(vertex.value);
+    }
+
+    for (const Edge& edge : other.edges_) {
+        Vertex* source = find_vertex(edge.source->value);
+        Vertex* destination = find_vertex(edge.destination->value);
+
+        edges_.emplace_back(source, destination);
+        link_edge(&edges_.back());
+    }
+}
+
+template <typename T>
+OrthogonalGraph<T>& OrthogonalGraph<T>::operator=(
+    const OrthogonalGraph& other
+) {
+    if (this == &other) {
+        return *this;
+    }
+
+    OrthogonalGraph copy(other);
+    vertices_.swap(copy.vertices_);
+    edges_.swap(copy.edges_);
+
+    return *this;
+}
 
 }  // namespace ppois::graph
 

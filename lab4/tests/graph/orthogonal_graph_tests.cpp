@@ -915,3 +915,143 @@ TEST_CASE("Graph rejects erasing its end edge iterator") {
     );
     REQUIRE(graph.edge_count() == 1);
 }
+
+TEST_CASE("Graph copy construction preserves vertices and directed edges") {
+    OrthogonalGraph<int> original;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        original.add_vertex(vertex);
+    }
+
+    original.add_edge(1, 2);
+    original.add_edge(2, 3);
+    original.add_edge(3, 3);
+
+    OrthogonalGraph<int> copy(original);
+
+    REQUIRE(copy.vertex_count() == 4);
+    REQUIRE(copy.edge_count() == 3);
+
+    REQUIRE(copy.contains_vertex(1));
+    REQUIRE(copy.contains_vertex(2));
+    REQUIRE(copy.contains_vertex(3));
+    REQUIRE(copy.contains_vertex(4));
+
+    REQUIRE(copy.contains_edge(1, 2));
+    REQUIRE(copy.contains_edge(2, 3));
+    REQUIRE(copy.contains_edge(3, 3));
+    REQUIRE_FALSE(copy.contains_edge(2, 1));
+
+    REQUIRE(copy.out_degree(3) == 1);
+    REQUIRE(copy.in_degree(3) == 2);
+}
+
+TEST_CASE("Graph copy construction creates independent storage") {
+    OrthogonalGraph<int> original;
+
+    original.add_vertex(1);
+    original.add_vertex(2);
+    original.add_vertex(3);
+    original.add_edge(1, 2);
+    original.add_edge(2, 3);
+
+    OrthogonalGraph<int> copy(original);
+
+    copy.remove_vertex(2);
+    copy.add_vertex(4);
+    copy.add_edge(1, 4);
+
+    REQUIRE(original.vertex_count() == 3);
+    REQUIRE(original.edge_count() == 2);
+    REQUIRE(original.contains_edge(1, 2));
+    REQUIRE(original.contains_edge(2, 3));
+    REQUIRE_FALSE(original.contains_vertex(4));
+
+    REQUIRE(copy.vertex_count() == 3);
+    REQUIRE(copy.edge_count() == 1);
+    REQUIRE(copy.contains_edge(1, 4));
+    REQUIRE_FALSE(copy.contains_vertex(2));
+}
+
+TEST_CASE("Graph copy construction supports an empty graph") {
+    OrthogonalGraph<int> original;
+    OrthogonalGraph<int> copy(original);
+
+    REQUIRE(copy.empty());
+    REQUIRE(copy.vertex_count() == 0);
+    REQUIRE(copy.edge_count() == 0);
+}
+
+TEST_CASE("Graph copy assignment replaces existing contents") {
+    OrthogonalGraph<int> original;
+
+    original.add_vertex(1);
+    original.add_vertex(2);
+    original.add_vertex(3);
+    original.add_edge(1, 2);
+    original.add_edge(2, 3);
+
+    OrthogonalGraph<int> destination;
+    destination.add_vertex(10);
+    destination.add_vertex(20);
+    destination.add_edge(10, 20);
+
+    destination = original;
+
+    REQUIRE(destination.vertex_count() == 3);
+    REQUIRE(destination.edge_count() == 2);
+    REQUIRE(destination.contains_edge(1, 2));
+    REQUIRE(destination.contains_edge(2, 3));
+    REQUIRE_FALSE(destination.contains_vertex(10));
+}
+
+TEST_CASE("Graph copy assignment creates independent storage") {
+    OrthogonalGraph<int> original;
+
+    original.add_vertex(1);
+    original.add_vertex(2);
+    original.add_edge(1, 2);
+
+    OrthogonalGraph<int> destination;
+    destination = original;
+
+    destination.remove_edge(1, 2);
+    destination.add_vertex(3);
+
+    REQUIRE(original.vertex_count() == 2);
+    REQUIRE(original.edge_count() == 1);
+    REQUIRE(original.contains_edge(1, 2));
+
+    REQUIRE(destination.vertex_count() == 3);
+    REQUIRE(destination.edge_count() == 0);
+}
+
+TEST_CASE("Graph copy assignment safely handles self-assignment") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    OrthogonalGraph<int>& same_graph = graph;
+    graph = same_graph;
+
+    REQUIRE(graph.vertex_count() == 2);
+    REQUIRE(graph.edge_count() == 1);
+    REQUIRE(graph.contains_edge(1, 2));
+}
+
+TEST_CASE("Graph copy assignment from an empty graph clears destination") {
+    OrthogonalGraph<int> original;
+
+    OrthogonalGraph<int> destination;
+    destination.add_vertex(1);
+    destination.add_vertex(2);
+    destination.add_edge(1, 2);
+
+    destination = original;
+
+    REQUIRE(destination.empty());
+    REQUIRE(destination.vertex_count() == 0);
+    REQUIRE(destination.edge_count() == 0);
+}
