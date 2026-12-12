@@ -24,6 +24,7 @@ enable_testing()
 
 add_executable(lab4_tests
     tests/sorting/merge_sort_tests.cpp
+    tests/sorting/bozo_sort_tests.cpp
 )
 
 target_link_libraries(lab4_tests PRIVATE
