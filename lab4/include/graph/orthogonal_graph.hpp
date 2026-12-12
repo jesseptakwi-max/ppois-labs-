@@ -700,6 +700,30 @@ public:
         return reverse_incoming_edge_iterator(incoming_edges_begin(value));
     }
 
+    [[nodiscard]] const_reverse_outgoing_edge_iterator outgoing_edges_rbegin(
+        const T& value
+    ) const {
+        return const_reverse_outgoing_edge_iterator(outgoing_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_outgoing_edge_iterator outgoing_edges_rend(
+        const T& value
+    ) const {
+        return const_reverse_outgoing_edge_iterator(outgoing_edges_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_incoming_edge_iterator incoming_edges_rbegin(
+        const T& value
+    ) const {
+        return const_reverse_incoming_edge_iterator(incoming_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_incoming_edge_iterator incoming_edges_rend(
+        const T& value
+    ) const {
+        return const_reverse_incoming_edge_iterator(incoming_edges_begin(value));
+    }
+
     [[nodiscard]] const_reverse_outgoing_edge_iterator outgoing_edges_crbegin(const T& value) const {
         return const_reverse_outgoing_edge_iterator(outgoing_edges_end(value));
     }
@@ -795,6 +819,18 @@ public:
         return reverse_incident_edge_iterator(incident_edges_begin(value));
     }
 
+    [[nodiscard]] const_reverse_incident_edge_iterator incident_edges_rbegin(
+        const T& value
+    ) const {
+        return const_reverse_incident_edge_iterator(incident_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_incident_edge_iterator incident_edges_rend(
+        const T& value
+    ) const {
+        return const_reverse_incident_edge_iterator(incident_edges_begin(value));
+    }
+
     [[nodiscard]] const_reverse_incident_edge_iterator incident_edges_crbegin(
         const T& value
     ) const {
@@ -844,6 +880,22 @@ public:
         const T& value
     ) {
         return reverse_adjacent_vertex_iterator(adjacent_vertices_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_adjacent_vertex_iterator adjacent_vertices_rbegin(
+        const T& value
+    ) const {
+        return const_reverse_adjacent_vertex_iterator(
+            adjacent_vertices_end(value)
+        );
+    }
+
+    [[nodiscard]] const_reverse_adjacent_vertex_iterator adjacent_vertices_rend(
+        const T& value
+    ) const {
+        return const_reverse_adjacent_vertex_iterator(
+            adjacent_vertices_begin(value)
+        );
     }
 
     [[nodiscard]] const_reverse_adjacent_vertex_iterator

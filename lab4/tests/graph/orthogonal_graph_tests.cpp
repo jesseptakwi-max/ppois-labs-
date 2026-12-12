@@ -477,6 +477,39 @@ TEST_CASE("Graph supports reverse incoming edge iteration") {
     });
 }
 
+TEST_CASE("Graph supports const reverse outgoing and incoming edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(2, 1);
+    graph.add_edge(4, 1);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<std::pair<int, int>> outgoing(
+        const_graph.outgoing_edges_rbegin(1),
+        const_graph.outgoing_edges_rend(1)
+    );
+
+    std::vector<std::pair<int, int>> incoming(
+        const_graph.incoming_edges_rbegin(1),
+        const_graph.incoming_edges_rend(1)
+    );
+
+    REQUIRE(outgoing == std::vector<std::pair<int, int>>{
+        {1, 3}, {1, 2}
+    });
+
+    REQUIRE(incoming == std::vector<std::pair<int, int>>{
+        {4, 1}, {2, 1}
+    });
+}
+
 TEST_CASE("Graph supports const adjacency edge iteration") {
     OrthogonalGraph<int> graph;
 
@@ -584,6 +617,30 @@ TEST_CASE("Graph supports reverse incident-edge iteration") {
 
     REQUIRE(edges == std::vector<std::pair<int, int>>{
         {4, 1}, {1, 3}, {1, 2}
+    });
+}
+
+TEST_CASE("Graph supports const reverse incident-edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(2, 1);
+    graph.add_edge(4, 1);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<std::pair<int, int>> edges(
+        const_graph.incident_edges_rbegin(1),
+        const_graph.incident_edges_rend(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {4, 1}, {2, 1}, {1, 3}, {1, 2}
     });
 }
 
@@ -718,6 +775,26 @@ TEST_CASE("Graph supports reverse adjacent-vertex iteration") {
     std::vector<int> adjacent(
         graph.adjacent_vertices_rbegin(1),
         graph.adjacent_vertices_rend(1)
+    );
+
+    REQUIRE(adjacent == std::vector<int>{3, 2});
+}
+
+TEST_CASE("Graph supports const reverse adjacent-vertex iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<int> adjacent(
+        const_graph.adjacent_vertices_rbegin(1),
+        const_graph.adjacent_vertices_rend(1)
     );
 
     REQUIRE(adjacent == std::vector<int>{3, 2});
