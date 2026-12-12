@@ -79,7 +79,9 @@ jobs:
 
       - name: Generate Doxygen documentation
         working-directory: lab4
-        run: doxygen Doxyfile
+        run: |
+          mkdir -p docs/doxygen
+          doxygen Doxyfile
 
       - name: Upload coverage and documentation reports
         if: always()
