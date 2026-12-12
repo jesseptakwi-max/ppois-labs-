@@ -136,3 +136,56 @@ TEST_CASE("Bozo sort returns zero for an empty collection") {
     REQUIRE(attempts == 0);
     REQUIRE(values.empty());
 }
+
+TEST_CASE("Bozo sort supports an explicit iterator range with a comparator") {
+    std::vector<int> values{1, 3, 2};
+    std::mt19937 generator(42);
+
+    ppois::sorting::bozo_sort(
+        values.begin(),
+        values.end(),
+        std::greater<>{},
+        generator,
+        100000
+    );
+
+    REQUIRE(values == std::vector<int>{3, 2, 1});
+}
+
+TEST_CASE("Bozo sort supports a container with an explicit comparator") {
+    std::vector<int> values{1, 3, 2};
+    std::mt19937 generator(42);
+
+    ppois::sorting::bozo_sort(
+        values,
+        std::greater<>{},
+        generator,
+        100000
+    );
+
+    REQUIRE(values == std::vector<int>{3, 2, 1});
+}
+
+TEST_CASE("Bozo sort supports the default random generator overload") {
+    std::vector<int> values{2, 1};
+
+    const std::size_t attempts = ppois::sorting::bozo_sort(values, 1000000);
+
+    REQUIRE(values == std::vector<int>{1, 2});
+    REQUIRE(attempts > 0);
+}
+
+TEST_CASE("Bozo sort returns zero for a single-element iterator range") {
+    std::vector<int> values{42};
+    std::mt19937 generator(42);
+
+    const std::size_t attempts = ppois::sorting::bozo_sort(
+        values.begin(),
+        values.end(),
+        generator,
+        0
+    );
+
+    REQUIRE(attempts == 0);
+    REQUIRE(values == std::vector<int>{42});
+}

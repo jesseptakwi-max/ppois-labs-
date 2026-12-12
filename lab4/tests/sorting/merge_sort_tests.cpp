@@ -117,3 +117,23 @@ TEST_CASE("Merge sort supports explicit iterator arguments") {
 
     REQUIRE(values == std::vector<int>{1, 2, 3, 4, 5});
 }
+
+TEST_CASE("Merge sort supports an explicit iterator range with a comparator") {
+    std::vector<int> values{2, 5, 1, 4, 3};
+
+    ppois::sorting::merge_sort(
+        values.begin(),
+        values.end(),
+        std::greater<>{}
+    );
+
+    REQUIRE(values == std::vector<int>{5, 4, 3, 2, 1});
+}
+
+TEST_CASE("Merge sort handles duplicate values across multiple merge passes") {
+    std::vector<int> values{4, 2, 4, 1, 2, 4, 1, 3};
+
+    ppois::sorting::merge_sort(values);
+
+    REQUIRE(values == std::vector<int>{1, 1, 2, 2, 3, 4, 4, 4});
+}
