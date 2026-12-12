@@ -1055,3 +1055,126 @@ TEST_CASE("Graph copy assignment from an empty graph clears destination") {
     REQUIRE(destination.vertex_count() == 0);
     REQUIRE(destination.edge_count() == 0);
 }
+
+TEST_CASE("Graph equality compares identical vertex and edge sequences") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    for (int vertex = 1; vertex <= 3; ++vertex) {
+        first.add_vertex(vertex);
+        second.add_vertex(vertex);
+    }
+
+    first.add_edge(1, 2);
+    first.add_edge(2, 3);
+    second.add_edge(1, 2);
+    second.add_edge(2, 3);
+
+    REQUIRE(first == second);
+    REQUIRE_FALSE(first != second);
+}
+
+TEST_CASE("Graph equality detects different vertices") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    first.add_vertex(1);
+    first.add_vertex(2);
+
+    second.add_vertex(1);
+    second.add_vertex(3);
+
+    REQUIRE_FALSE(first == second);
+    REQUIRE(first != second);
+}
+
+TEST_CASE("Graph equality detects different directed edges") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    for (int vertex = 1; vertex <= 2; ++vertex) {
+        first.add_vertex(vertex);
+        second.add_vertex(vertex);
+    }
+
+    first.add_edge(1, 2);
+    second.add_edge(2, 1);
+
+    REQUIRE(first != second);
+}
+
+TEST_CASE("Graph ordering compares vertices lexicographically") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    first.add_vertex(1);
+    first.add_vertex(3);
+
+    second.add_vertex(1);
+    second.add_vertex(4);
+
+    REQUIRE(first < second);
+    REQUIRE(second > first);
+    REQUIRE(first <= second);
+    REQUIRE(second >= first);
+}
+
+TEST_CASE("Graph ordering compares edges after equal vertex sequences") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    for (int vertex = 1; vertex <= 3; ++vertex) {
+        first.add_vertex(vertex);
+        second.add_vertex(vertex);
+    }
+
+    first.add_edge(1, 2);
+    second.add_edge(1, 3);
+
+    REQUIRE(first < second);
+    REQUIRE(second > first);
+}
+
+TEST_CASE("Graph ordering considers edge insertion order") {
+    OrthogonalGraph<int> first;
+    OrthogonalGraph<int> second;
+
+    for (int vertex = 1; vertex <= 3; ++vertex) {
+        first.add_vertex(vertex);
+        second.add_vertex(vertex);
+    }
+
+    first.add_edge(1, 2);
+    first.add_edge(2, 3);
+
+    second.add_edge(2, 3);
+    second.add_edge(1, 2);
+
+    REQUIRE(first != second);
+    REQUIRE(first < second);
+}
+
+TEST_CASE("Graph ordering handles an empty graph") {
+    OrthogonalGraph<int> empty_graph;
+    OrthogonalGraph<int> nonempty_graph;
+
+    nonempty_graph.add_vertex(1);
+
+    REQUIRE(empty_graph < nonempty_graph);
+    REQUIRE(nonempty_graph > empty_graph);
+    REQUIRE(empty_graph <= nonempty_graph);
+    REQUIRE(nonempty_graph >= empty_graph);
+    REQUIRE(empty_graph == empty_graph);
+}
+
+TEST_CASE("Graph comparison supports string vertices") {
+    OrthogonalGraph<std::string> first;
+    OrthogonalGraph<std::string> second;
+
+    first.add_vertex("Alpha");
+    second.add_vertex("Beta");
+
+    REQUIRE(first < second);
+    REQUIRE(second > first);
+    REQUIRE(first != second);
+}

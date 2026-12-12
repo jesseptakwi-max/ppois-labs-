@@ -1,6 +1,7 @@
 #ifndef PPOIS_LAB4_ORTHOGONAL_GRAPH_HPP
 #define PPOIS_LAB4_ORTHOGONAL_GRAPH_HPP
 
+#include <algorithm>
 #include <cstddef>
 #include <list>
 #include <iterator>
@@ -542,6 +543,13 @@ public:
 
     OrthogonalGraph(const OrthogonalGraph& other);
     OrthogonalGraph& operator=(const OrthogonalGraph& other);
+
+    bool operator==(const OrthogonalGraph& other) const;
+    bool operator!=(const OrthogonalGraph& other) const;
+    bool operator<(const OrthogonalGraph& other) const;
+    bool operator>(const OrthogonalGraph& other) const;
+    bool operator<=(const OrthogonalGraph& other) const;
+    bool operator>=(const OrthogonalGraph& other) const;
 
     [[nodiscard]] iterator begin() noexcept {
         return iterator(vertices_.begin());
@@ -1186,6 +1194,108 @@ private:
         }
     }
 };
+
+template <typename T>
+bool OrthogonalGraph<T>::operator==(
+    const OrthogonalGraph& other
+) const {
+    if (vertices_.size() != other.vertices_.size()
+        || edges_.size() != other.edges_.size()) {
+        return false;
+    }
+
+    const bool vertices_equal = std::equal(
+        vertices_.begin(),
+        vertices_.end(),
+        other.vertices_.begin(),
+        [](const Vertex& left, const Vertex& right) {
+            return left.value == right.value;
+        }
+    );
+
+    const bool edges_equal = std::equal(
+        edges_.begin(),
+        edges_.end(),
+        other.edges_.begin(),
+        [](const Edge& left, const Edge& right) {
+            return left.source->value == right.source->value
+                && left.destination->value == right.destination->value;
+        }
+    );
+
+    return vertices_equal && edges_equal;
+}
+
+template <typename T>
+bool OrthogonalGraph<T>::operator!=(
+    const OrthogonalGraph& other
+) const {
+    return !(*this == other);
+}
+
+template <typename T>
+bool OrthogonalGraph<T>::operator<(
+    const OrthogonalGraph& other
+) const {
+    const auto vertex_less = [](const Vertex& left, const Vertex& right) {
+        return left.value < right.value;
+    };
+
+    if (std::lexicographical_compare(
+        vertices_.begin(), vertices_.end(),
+        other.vertices_.begin(), other.vertices_.end(),
+        vertex_less
+    )) {
+        return true;
+    }
+
+    if (std::lexicographical_compare(
+        other.vertices_.begin(), other.vertices_.end(),
+        vertices_.begin(), vertices_.end(),
+        vertex_less
+    )) {
+        return false;
+    }
+
+    const auto edge_less = [](const Edge& left, const Edge& right) {
+        if (left.source->value < right.source->value) {
+            return true;
+        }
+
+        if (right.source->value < left.source->value) {
+            return false;
+        }
+
+        return left.destination->value < right.destination->value;
+    };
+
+    return std::lexicographical_compare(
+        edges_.begin(), edges_.end(),
+        other.edges_.begin(), other.edges_.end(),
+        edge_less
+    );
+}
+
+template <typename T>
+bool OrthogonalGraph<T>::operator>(
+    const OrthogonalGraph& other
+) const {
+    return other < *this;
+}
+
+template <typename T>
+bool OrthogonalGraph<T>::operator<=(
+    const OrthogonalGraph& other
+) const {
+    return !(other < *this);
+}
+
+template <typename T>
+bool OrthogonalGraph<T>::operator>=(
+    const OrthogonalGraph& other
+) const {
+    return !(*this < other);
+}
 
 template <typename T>
 OrthogonalGraph<T>::OrthogonalGraph(const OrthogonalGraph& other) {
