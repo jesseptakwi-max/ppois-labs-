@@ -5,6 +5,9 @@
 #include <cstddef>
 #include <list>
 #include <iterator>
+#include <ostream>
+#include <sstream>
+#include <string>
 #include <type_traits>
 #include <stdexcept>
 #include <utility>
@@ -912,6 +915,43 @@ public:
         );
     }
 
+    [[nodiscard]] std::string to_string() const {
+        std::ostringstream output;
+
+        output << "Vertices: [";
+        bool first_vertex = true;
+
+        for (auto vertex = cbegin(); vertex != cend(); ++vertex) {
+            if (!first_vertex) {
+                output << ", ";
+            }
+
+            output << *vertex;
+            first_vertex = false;
+        }
+
+        output << "]\nEdges: [";
+        bool first_edge = true;
+
+        for (
+            auto edge = edges_cbegin();
+            edge != edges_cend();
+            ++edge
+        ) {
+            if (!first_edge) {
+                output << ", ";
+            }
+
+            const auto endpoints = *edge;
+            output << "(" << endpoints.first
+                   << " -> " << endpoints.second << ")";
+            first_edge = false;
+        }
+
+        output << "]";
+        return output.str();
+    }
+
     [[nodiscard]] bool empty() const noexcept {
         return vertices_.empty();
     }
@@ -1287,6 +1327,14 @@ private:
         }
     }
 };
+
+template <typename T>
+std::ostream& operator<<(
+    std::ostream& output,
+    const OrthogonalGraph<T>& graph
+) {
+    return output << graph.to_string();
+}
 
 template <typename T>
 bool OrthogonalGraph<T>::operator==(

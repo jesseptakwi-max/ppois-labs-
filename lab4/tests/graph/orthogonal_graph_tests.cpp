@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <stdexcept>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <utility>
@@ -1322,4 +1323,51 @@ TEST_CASE("Graph rejects edge degree requests for missing edges or vertices") {
     REQUIRE_THROWS_AS(graph.edge_degree(1, 3), std::out_of_range);
     REQUIRE_THROWS_AS(graph.edge_degree(2, 1), std::out_of_range);
     REQUIRE_THROWS_AS(graph.edge_degree(10, 2), std::out_of_range);
+}
+
+TEST_CASE("Graph converts an empty graph to text") {
+    OrthogonalGraph<int> graph;
+
+    REQUIRE(graph.to_string() == "Vertices: []\nEdges: []");
+}
+
+TEST_CASE("Graph converts vertices and directed edges to text") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 3);
+
+    REQUIRE(
+        graph.to_string()
+        == "Vertices: [1, 2, 3]\nEdges: [(1 -> 2), (2 -> 3)]"
+    );
+}
+
+TEST_CASE("Graph text representation supports string vertices") {
+    OrthogonalGraph<std::string> graph;
+
+    graph.add_vertex("Alpha");
+    graph.add_vertex("Beta");
+    graph.add_edge("Alpha", "Beta");
+
+    REQUIRE(
+        graph.to_string()
+        == "Vertices: [Alpha, Beta]\nEdges: [(Alpha -> Beta)]"
+    );
+}
+
+TEST_CASE("Graph supports stream insertion") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(10);
+    graph.add_vertex(20);
+    graph.add_edge(10, 20);
+
+    std::ostringstream output;
+    output << graph;
+
+    REQUIRE(output.str() == graph.to_string());
 }
