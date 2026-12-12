@@ -1178,3 +1178,71 @@ TEST_CASE("Graph comparison supports string vertices") {
     REQUIRE(second > first);
     REQUIRE(first != second);
 }
+
+TEST_CASE("Graph calculates edge degree from shared endpoints") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(4, 2);
+    graph.add_edge(2, 3);
+    graph.add_edge(3, 4);
+
+    REQUIRE(graph.edge_degree(1, 2) == 3);
+}
+
+TEST_CASE("Graph counts an edge sharing both endpoints only once") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 1);
+
+    REQUIRE(graph.edge_degree(1, 2) == 1);
+}
+
+TEST_CASE("Graph counts self-loop endpoint sharing only once") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 1);
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 1);
+    graph.add_edge(2, 3);
+
+    REQUIRE(graph.edge_degree(1, 1) == 2);
+}
+
+TEST_CASE("Graph returns zero for an edge with no other shared endpoints") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(3, 4);
+
+    REQUIRE(graph.edge_degree(1, 2) == 0);
+}
+
+TEST_CASE("Graph rejects edge degree requests for missing edges or vertices") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    REQUIRE_THROWS_AS(graph.edge_degree(1, 3), std::out_of_range);
+    REQUIRE_THROWS_AS(graph.edge_degree(2, 1), std::out_of_range);
+    REQUIRE_THROWS_AS(graph.edge_degree(10, 2), std::out_of_range);
+}

@@ -1033,6 +1033,47 @@ public:
         return in_degree(value) + out_degree(value);
     }
 
+    [[nodiscard]] size_type edge_degree(
+        const T& source,
+        const T& destination
+    ) const {
+        const Vertex* source_vertex = find_vertex(source);
+        const Vertex* destination_vertex = find_vertex(destination);
+
+        if (source_vertex == nullptr || destination_vertex == nullptr) {
+            throw std::out_of_range("Edge endpoint does not exist");
+        }
+
+        const Edge* selected_edge = find_edge(
+            source_vertex,
+            destination_vertex
+        );
+
+        if (selected_edge == nullptr) {
+            throw std::out_of_range("Edge does not exist");
+        }
+
+        size_type count = 0;
+
+        for (const Edge& candidate : edges_) {
+            if (&candidate == selected_edge) {
+                continue;
+            }
+
+            const bool shares_endpoint =
+                candidate.source == selected_edge->source
+                || candidate.source == selected_edge->destination
+                || candidate.destination == selected_edge->source
+                || candidate.destination == selected_edge->destination;
+
+            if (shares_endpoint) {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
 private:
     struct Vertex {
         explicit Vertex(const T& vertex_value)
