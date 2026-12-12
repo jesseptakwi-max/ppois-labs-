@@ -1053,6 +1053,8 @@ TEST_CASE("Graph copy construction creates independent storage") {
 
 TEST_CASE("Graph copy construction supports an empty graph") {
     OrthogonalGraph<int> original;
+    // The copy itself is the behavior under test.
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
     OrthogonalGraph<int> copy(original);
 
     REQUIRE(copy.empty());

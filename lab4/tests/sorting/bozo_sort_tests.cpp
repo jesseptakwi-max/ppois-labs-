@@ -15,6 +15,8 @@ struct Student {
 
 }  // namespace
 
+// Fixed seeds make randomized sorting tests reproducible.
+// NOLINTBEGIN(bugprone-random-generator-seed)
 TEST_CASE("Bozo sort orders integers in a vector") {
     std::vector<int> values{3, 1, 2};
     std::mt19937 generator(42);
@@ -189,3 +191,5 @@ TEST_CASE("Bozo sort returns zero for a single-element iterator range") {
     REQUIRE(attempts == 0);
     REQUIRE(values == std::vector<int>{42});
 }
+
+// NOLINTEND(bugprone-random-generator-seed)
