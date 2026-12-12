@@ -3,6 +3,8 @@
 
 #include <cstddef>
 #include <list>
+#include <iterator>
+#include <type_traits>
 #include <stdexcept>
 #include <utility>
 
@@ -10,15 +12,845 @@ namespace ppois::graph {
 
 template <typename T>
 class OrthogonalGraph {
+private:
+    struct Vertex;
+    struct Edge;
+
 public:
     using value_type = T;
     using size_type = std::size_t;
+
+    template <bool IsConst>
+    class BasicVertexIterator {
+    private:
+        using BaseIterator = std::conditional_t<
+            IsConst,
+            typename std::list<Vertex>::const_iterator,
+            typename std::list<Vertex>::iterator
+        >;
+
+        explicit BasicVertexIterator(BaseIterator current)
+            : current_(current) {}
+
+        BaseIterator current_;
+
+        friend class OrthogonalGraph;
+        template <bool>
+        friend class BasicVertexIterator;
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+
+        BasicVertexIterator() = default;
+
+        template <
+            bool OtherConst,
+            std::enable_if_t<IsConst && !OtherConst, int> = 0
+        >
+        BasicVertexIterator(
+            const BasicVertexIterator<OtherConst>& other
+        )
+            : current_(other.current_) {}
+
+        reference operator*() const {
+            return current_->value;
+        }
+
+        pointer operator->() const {
+            return &(current_->value);
+        }
+
+        BasicVertexIterator& operator++() {
+            ++current_;
+            return *this;
+        }
+
+        BasicVertexIterator operator++(int) {
+            BasicVertexIterator previous = *this;
+            ++(*this);
+            return previous;
+        }
+
+        BasicVertexIterator& operator--() {
+            --current_;
+            return *this;
+        }
+
+        BasicVertexIterator operator--(int) {
+            BasicVertexIterator previous = *this;
+            --(*this);
+            return previous;
+        }
+
+        bool operator==(const BasicVertexIterator& other) const {
+            return current_ == other.current_;
+        }
+
+        bool operator!=(const BasicVertexIterator& other) const {
+            return !(*this == other);
+        }
+    };
+
+    template <bool IsConst>
+    class BasicEdgeIterator {
+    private:
+        using BaseIterator = std::conditional_t<
+            IsConst,
+            typename std::list<Edge>::const_iterator,
+            typename std::list<Edge>::iterator
+        >;
+
+        explicit BasicEdgeIterator(BaseIterator current)
+            : current_(current) {}
+
+        BaseIterator current_;
+
+        friend class OrthogonalGraph;
+        template <bool>
+        friend class BasicEdgeIterator;
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = std::pair<T, T>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = void;
+        using reference = value_type;
+
+        BasicEdgeIterator() = default;
+
+        template <
+            bool OtherConst,
+            std::enable_if_t<IsConst && !OtherConst, int> = 0
+        >
+        BasicEdgeIterator(
+            const BasicEdgeIterator<OtherConst>& other
+        )
+            : current_(other.current_) {}
+
+        value_type operator*() const {
+            return {
+                current_->source->value,
+                current_->destination->value
+            };
+        }
+
+        BasicEdgeIterator& operator++() {
+            ++current_;
+            return *this;
+        }
+
+        BasicEdgeIterator operator++(int) {
+            BasicEdgeIterator previous = *this;
+            ++(*this);
+            return previous;
+        }
+
+        BasicEdgeIterator& operator--() {
+            --current_;
+            return *this;
+        }
+
+        BasicEdgeIterator operator--(int) {
+            BasicEdgeIterator previous = *this;
+            --(*this);
+            return previous;
+        }
+
+        bool operator==(const BasicEdgeIterator& other) const {
+            return current_ == other.current_;
+        }
+
+        bool operator!=(const BasicEdgeIterator& other) const {
+            return !(*this == other);
+        }
+    };
+
+
+    template <bool IsConst, bool IsOutgoing>
+    class BasicAdjacencyEdgeIterator {
+    private:
+        using EdgePointer = std::conditional_t<IsConst, const Edge*, Edge*>;
+        using VertexPointer = std::conditional_t<IsConst, const Vertex*, Vertex*>;
+
+        BasicAdjacencyEdgeIterator(
+            VertexPointer vertex,
+            EdgePointer edge
+        ) : vertex_(vertex), edge_(edge) {}
+
+        VertexPointer vertex_ = nullptr;
+        EdgePointer edge_ = nullptr;
+
+        friend class OrthogonalGraph;
+        template <bool, bool>
+        friend class BasicAdjacencyEdgeIterator;
+
+        EdgePointer next(EdgePointer edge) const {
+            if constexpr (IsOutgoing) {
+                return edge == nullptr ? nullptr : edge->next_outgoing;
+            } else {
+                return edge == nullptr ? nullptr : edge->next_incoming;
+            }
+        }
+
+        EdgePointer previous(EdgePointer edge) const {
+            if constexpr (IsOutgoing) {
+                return edge == nullptr ? nullptr : edge->previous_outgoing;
+            } else {
+                return edge == nullptr ? nullptr : edge->previous_incoming;
+            }
+        }
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = std::pair<T, T>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = void;
+        using reference = value_type;
+
+        BasicAdjacencyEdgeIterator() = default;
+
+        template <
+            bool OtherConst,
+            std::enable_if_t<IsConst && !OtherConst, int> = 0
+        >
+        BasicAdjacencyEdgeIterator(
+            const BasicAdjacencyEdgeIterator<OtherConst, IsOutgoing>& other
+        ) : vertex_(other.vertex_), edge_(other.edge_) {}
+
+        value_type operator*() const {
+            return {edge_->source->value, edge_->destination->value};
+        }
+
+        BasicAdjacencyEdgeIterator& operator++() {
+            edge_ = next(edge_);
+            return *this;
+        }
+
+        BasicAdjacencyEdgeIterator operator++(int) {
+            auto previous_position = *this;
+            ++(*this);
+            return previous_position;
+        }
+
+        BasicAdjacencyEdgeIterator& operator--() {
+            if (edge_ == nullptr) {
+                if constexpr (IsOutgoing) {
+                    edge_ = vertex_->last_outgoing;
+                } else {
+                    edge_ = vertex_->last_incoming;
+                }
+            } else {
+                edge_ = previous(edge_);
+            }
+            return *this;
+        }
+
+        BasicAdjacencyEdgeIterator operator--(int) {
+            auto previous_position = *this;
+            --(*this);
+            return previous_position;
+        }
+
+        bool operator==(const BasicAdjacencyEdgeIterator& other) const {
+            return vertex_ == other.vertex_ && edge_ == other.edge_;
+        }
+
+        bool operator!=(const BasicAdjacencyEdgeIterator& other) const {
+            return !(*this == other);
+        }
+    };
+
+    using outgoing_edge_iterator = BasicAdjacencyEdgeIterator<false, true>;
+    using const_outgoing_edge_iterator = BasicAdjacencyEdgeIterator<true, true>;
+    using incoming_edge_iterator = BasicAdjacencyEdgeIterator<false, false>;
+    using const_incoming_edge_iterator = BasicAdjacencyEdgeIterator<true, false>;
+    using reverse_outgoing_edge_iterator = std::reverse_iterator<outgoing_edge_iterator>;
+    using const_reverse_outgoing_edge_iterator = std::reverse_iterator<const_outgoing_edge_iterator>;
+    using reverse_incoming_edge_iterator = std::reverse_iterator<incoming_edge_iterator>;
+    using const_reverse_incoming_edge_iterator = std::reverse_iterator<const_incoming_edge_iterator>;
+
+
+    template <bool IsConst>
+    class BasicIncidentEdgeIterator {
+    private:
+        using EdgePointer = std::conditional_t<IsConst, const Edge*, Edge*>;
+        using VertexPointer = std::conditional_t<IsConst, const Vertex*, Vertex*>;
+
+        enum class Phase {
+            outgoing,
+            incoming,
+            end
+        };
+
+        BasicIncidentEdgeIterator(
+            VertexPointer vertex,
+            EdgePointer edge,
+            Phase phase
+        ) : vertex_(vertex), edge_(edge), phase_(phase) {}
+
+        VertexPointer vertex_ = nullptr;
+        EdgePointer edge_ = nullptr;
+        Phase phase_ = Phase::end;
+
+        friend class OrthogonalGraph;
+        template <bool>
+        friend class BasicIncidentEdgeIterator;
+
+        static EdgePointer first_non_loop_incoming(VertexPointer vertex) {
+            EdgePointer edge = vertex->first_incoming;
+
+            while (edge != nullptr &&
+                   edge->source == vertex &&
+                   edge->destination == vertex) {
+                edge = edge->next_incoming;
+            }
+
+            return edge;
+        }
+
+        static EdgePointer last_non_loop_incoming(VertexPointer vertex) {
+            EdgePointer edge = vertex->last_incoming;
+
+            while (edge != nullptr &&
+                   edge->source == vertex &&
+                   edge->destination == vertex) {
+                edge = edge->previous_incoming;
+            }
+
+            return edge;
+        }
+
+        static EdgePointer previous_non_loop_incoming(EdgePointer edge) {
+            EdgePointer previous = edge->previous_incoming;
+
+            while (previous != nullptr &&
+                   previous->source == previous->destination) {
+                previous = previous->previous_incoming;
+            }
+
+            return previous;
+        }
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = std::pair<T, T>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = void;
+        using reference = value_type;
+
+        BasicIncidentEdgeIterator() = default;
+
+        template <
+            bool OtherConst,
+            std::enable_if_t<IsConst && !OtherConst, int> = 0
+        >
+        BasicIncidentEdgeIterator(
+            const BasicIncidentEdgeIterator<OtherConst>& other
+        ) : vertex_(other.vertex_),
+            edge_(other.edge_),
+            phase_(other.phase_) {}
+
+        value_type operator*() const {
+            return {edge_->source->value, edge_->destination->value};
+        }
+
+        BasicIncidentEdgeIterator& operator++() {
+            if (phase_ == Phase::outgoing) {
+                if (edge_->next_outgoing != nullptr) {
+                    edge_ = edge_->next_outgoing;
+                } else {
+                    edge_ = first_non_loop_incoming(vertex_);
+                    phase_ = edge_ == nullptr ? Phase::end : Phase::incoming;
+                }
+            } else if (phase_ == Phase::incoming) {
+                edge_ = edge_->next_incoming;
+
+                while (edge_ != nullptr &&
+                       edge_->source == vertex_ &&
+                       edge_->destination == vertex_) {
+                    edge_ = edge_->next_incoming;
+                }
+
+                if (edge_ == nullptr) {
+                    phase_ = Phase::end;
+                }
+            }
+
+            return *this;
+        }
+
+        BasicIncidentEdgeIterator operator++(int) {
+            auto previous_position = *this;
+            ++(*this);
+            return previous_position;
+        }
+
+        BasicIncidentEdgeIterator& operator--() {
+            if (phase_ == Phase::end) {
+                edge_ = last_non_loop_incoming(vertex_);
+
+                if (edge_ != nullptr) {
+                    phase_ = Phase::incoming;
+                } else {
+                    edge_ = vertex_->last_outgoing;
+                    phase_ = edge_ == nullptr ? Phase::end : Phase::outgoing;
+                }
+            } else if (phase_ == Phase::incoming) {
+                EdgePointer previous = previous_non_loop_incoming(edge_);
+
+                if (previous != nullptr) {
+                    edge_ = previous;
+                } else {
+                    edge_ = vertex_->last_outgoing;
+                    phase_ = edge_ == nullptr ? Phase::end : Phase::outgoing;
+                }
+            } else if (phase_ == Phase::outgoing) {
+                edge_ = edge_->previous_outgoing;
+                if (edge_ == nullptr) {
+                    phase_ = Phase::end;
+                }
+            }
+
+            return *this;
+        }
+
+        BasicIncidentEdgeIterator operator--(int) {
+            auto previous_position = *this;
+            --(*this);
+            return previous_position;
+        }
+
+        bool operator==(const BasicIncidentEdgeIterator& other) const {
+            return vertex_ == other.vertex_ &&
+                   edge_ == other.edge_ &&
+                   phase_ == other.phase_;
+        }
+
+        bool operator!=(const BasicIncidentEdgeIterator& other) const {
+            return !(*this == other);
+        }
+    };
+
+    using incident_edge_iterator = BasicIncidentEdgeIterator<false>;
+    using const_incident_edge_iterator = BasicIncidentEdgeIterator<true>;
+    using reverse_incident_edge_iterator =
+        std::reverse_iterator<incident_edge_iterator>;
+    using const_reverse_incident_edge_iterator =
+        std::reverse_iterator<const_incident_edge_iterator>;
+
+
+    template <bool IsConst>
+    class BasicAdjacentVertexIterator {
+    private:
+        using EdgePointer = std::conditional_t<IsConst, const Edge*, Edge*>;
+        using VertexPointer = std::conditional_t<IsConst, const Vertex*, Vertex*>;
+
+        VertexPointer owner_ = nullptr;
+        EdgePointer edge_ = nullptr;
+
+        BasicAdjacentVertexIterator(VertexPointer owner, EdgePointer edge)
+            : owner_(owner), edge_(edge) {}
+
+        friend class OrthogonalGraph;
+        template <bool>
+        friend class BasicAdjacentVertexIterator;
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+
+        BasicAdjacentVertexIterator() = default;
+
+        template <
+            bool OtherConst,
+            std::enable_if_t<IsConst && !OtherConst, int> = 0
+        >
+        BasicAdjacentVertexIterator(
+            const BasicAdjacentVertexIterator<OtherConst>& other
+        ) : owner_(other.owner_), edge_(other.edge_) {}
+
+        reference operator*() const {
+            return edge_->destination->value;
+        }
+
+        pointer operator->() const {
+            return &(edge_->destination->value);
+        }
+
+        BasicAdjacentVertexIterator& operator++() {
+            edge_ = edge_->next_outgoing;
+            return *this;
+        }
+
+        BasicAdjacentVertexIterator operator++(int) {
+            auto previous_position = *this;
+            ++(*this);
+            return previous_position;
+        }
+
+        BasicAdjacentVertexIterator& operator--() {
+            if (edge_ == nullptr) {
+                edge_ = owner_->last_outgoing;
+            } else {
+                edge_ = edge_->previous_outgoing;
+            }
+
+            return *this;
+        }
+
+        BasicAdjacentVertexIterator operator--(int) {
+            auto previous_position = *this;
+            --(*this);
+            return previous_position;
+        }
+
+        bool operator==(const BasicAdjacentVertexIterator& other) const {
+            return owner_ == other.owner_ && edge_ == other.edge_;
+        }
+
+        bool operator!=(const BasicAdjacentVertexIterator& other) const {
+            return !(*this == other);
+        }
+    };
+
+    using adjacent_vertex_iterator = BasicAdjacentVertexIterator<false>;
+    using const_adjacent_vertex_iterator = BasicAdjacentVertexIterator<true>;
+    using reverse_adjacent_vertex_iterator =
+        std::reverse_iterator<adjacent_vertex_iterator>;
+    using const_reverse_adjacent_vertex_iterator =
+        std::reverse_iterator<const_adjacent_vertex_iterator>;
+
+    using iterator = BasicVertexIterator<false>;
+    using const_iterator = BasicVertexIterator<true>;
+    using edge_iterator = BasicEdgeIterator<false>;
+    using const_edge_iterator = BasicEdgeIterator<true>;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+    using reverse_edge_iterator = std::reverse_iterator<edge_iterator>;
+    using const_reverse_edge_iterator =
+        std::reverse_iterator<const_edge_iterator>;
 
     OrthogonalGraph() = default;
     ~OrthogonalGraph() = default;
 
     OrthogonalGraph(const OrthogonalGraph&) = delete;
     OrthogonalGraph& operator=(const OrthogonalGraph&) = delete;
+
+    [[nodiscard]] iterator begin() noexcept {
+        return iterator(vertices_.begin());
+    }
+
+    [[nodiscard]] iterator end() noexcept {
+        return iterator(vertices_.end());
+    }
+
+    [[nodiscard]] const_iterator begin() const noexcept {
+        return const_iterator(vertices_.begin());
+    }
+
+    [[nodiscard]] const_iterator end() const noexcept {
+        return const_iterator(vertices_.end());
+    }
+
+    [[nodiscard]] const_iterator cbegin() const noexcept {
+        return const_iterator(vertices_.cbegin());
+    }
+
+    [[nodiscard]] const_iterator cend() const noexcept {
+        return const_iterator(vertices_.cend());
+    }
+
+    [[nodiscard]] edge_iterator edges_begin() noexcept {
+        return edge_iterator(edges_.begin());
+    }
+
+    [[nodiscard]] edge_iterator edges_end() noexcept {
+        return edge_iterator(edges_.end());
+    }
+
+    [[nodiscard]] const_edge_iterator edges_begin() const noexcept {
+        return const_edge_iterator(edges_.begin());
+    }
+
+    [[nodiscard]] const_edge_iterator edges_end() const noexcept {
+        return const_edge_iterator(edges_.end());
+    }
+
+    [[nodiscard]] const_edge_iterator edges_cbegin() const noexcept {
+        return const_edge_iterator(edges_.cbegin());
+    }
+
+    [[nodiscard]] const_edge_iterator edges_cend() const noexcept {
+        return const_edge_iterator(edges_.cend());
+    }
+
+    [[nodiscard]] reverse_edge_iterator edges_rbegin() noexcept {
+        return reverse_edge_iterator(edges_end());
+    }
+
+    [[nodiscard]] reverse_edge_iterator edges_rend() noexcept {
+        return reverse_edge_iterator(edges_begin());
+    }
+
+    [[nodiscard]] const_reverse_edge_iterator edges_rbegin() const noexcept {
+        return const_reverse_edge_iterator(edges_end());
+    }
+
+    [[nodiscard]] const_reverse_edge_iterator edges_rend() const noexcept {
+        return const_reverse_edge_iterator(edges_begin());
+    }
+
+    [[nodiscard]] const_reverse_edge_iterator edges_crbegin() const noexcept {
+        return const_reverse_edge_iterator(edges_cend());
+    }
+
+    [[nodiscard]] const_reverse_edge_iterator edges_crend() const noexcept {
+        return const_reverse_edge_iterator(edges_cbegin());
+    }
+
+    [[nodiscard]] reverse_iterator rbegin() noexcept {
+        return reverse_iterator(end());
+    }
+
+    [[nodiscard]] reverse_iterator rend() noexcept {
+        return reverse_iterator(begin());
+    }
+
+    [[nodiscard]] const_reverse_iterator rbegin() const noexcept {
+        return const_reverse_iterator(end());
+    }
+
+    [[nodiscard]] const_reverse_iterator rend() const noexcept {
+        return const_reverse_iterator(begin());
+    }
+
+    [[nodiscard]] const_reverse_iterator crbegin() const noexcept {
+        return const_reverse_iterator(cend());
+    }
+
+    [[nodiscard]] const_reverse_iterator crend() const noexcept {
+        return const_reverse_iterator(cbegin());
+    }
+
+
+    [[nodiscard]] outgoing_edge_iterator outgoing_edges_begin(const T& value) {
+        Vertex* vertex = require_mutable_vertex(value);
+        return outgoing_edge_iterator(vertex, vertex->first_outgoing);
+    }
+
+    [[nodiscard]] outgoing_edge_iterator outgoing_edges_end(const T& value) {
+        return outgoing_edge_iterator(require_mutable_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] const_outgoing_edge_iterator outgoing_edges_begin(const T& value) const {
+        const Vertex* vertex = require_vertex(value);
+        return const_outgoing_edge_iterator(vertex, vertex->first_outgoing);
+    }
+
+    [[nodiscard]] const_outgoing_edge_iterator outgoing_edges_end(const T& value) const {
+        return const_outgoing_edge_iterator(require_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] incoming_edge_iterator incoming_edges_begin(const T& value) {
+        Vertex* vertex = require_mutable_vertex(value);
+        return incoming_edge_iterator(vertex, vertex->first_incoming);
+    }
+
+    [[nodiscard]] incoming_edge_iterator incoming_edges_end(const T& value) {
+        return incoming_edge_iterator(require_mutable_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] const_incoming_edge_iterator incoming_edges_begin(const T& value) const {
+        const Vertex* vertex = require_vertex(value);
+        return const_incoming_edge_iterator(vertex, vertex->first_incoming);
+    }
+
+    [[nodiscard]] const_incoming_edge_iterator incoming_edges_end(const T& value) const {
+        return const_incoming_edge_iterator(require_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] reverse_outgoing_edge_iterator outgoing_edges_rbegin(const T& value) {
+        return reverse_outgoing_edge_iterator(outgoing_edges_end(value));
+    }
+
+    [[nodiscard]] reverse_outgoing_edge_iterator outgoing_edges_rend(const T& value) {
+        return reverse_outgoing_edge_iterator(outgoing_edges_begin(value));
+    }
+
+    [[nodiscard]] reverse_incoming_edge_iterator incoming_edges_rbegin(const T& value) {
+        return reverse_incoming_edge_iterator(incoming_edges_end(value));
+    }
+
+    [[nodiscard]] reverse_incoming_edge_iterator incoming_edges_rend(const T& value) {
+        return reverse_incoming_edge_iterator(incoming_edges_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_outgoing_edge_iterator outgoing_edges_crbegin(const T& value) const {
+        return const_reverse_outgoing_edge_iterator(outgoing_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_outgoing_edge_iterator outgoing_edges_crend(const T& value) const {
+        return const_reverse_outgoing_edge_iterator(outgoing_edges_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_incoming_edge_iterator incoming_edges_crbegin(const T& value) const {
+        return const_reverse_incoming_edge_iterator(incoming_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_incoming_edge_iterator incoming_edges_crend(const T& value) const {
+        return const_reverse_incoming_edge_iterator(incoming_edges_begin(value));
+    }
+
+
+    [[nodiscard]] incident_edge_iterator incident_edges_begin(const T& value) {
+        Vertex* vertex = require_mutable_vertex(value);
+
+        if (vertex->first_outgoing != nullptr) {
+            return incident_edge_iterator(
+                vertex,
+                vertex->first_outgoing,
+                BasicIncidentEdgeIterator<false>::Phase::outgoing
+            );
+        }
+
+        Edge* incoming = BasicIncidentEdgeIterator<false>::
+            first_non_loop_incoming(vertex);
+
+        return incident_edge_iterator(
+            vertex,
+            incoming,
+            incoming == nullptr
+                ? BasicIncidentEdgeIterator<false>::Phase::end
+                : BasicIncidentEdgeIterator<false>::Phase::incoming
+        );
+    }
+
+    [[nodiscard]] incident_edge_iterator incident_edges_end(const T& value) {
+        return incident_edge_iterator(
+            require_mutable_vertex(value),
+            nullptr,
+            BasicIncidentEdgeIterator<false>::Phase::end
+        );
+    }
+
+    [[nodiscard]] const_incident_edge_iterator incident_edges_begin(
+        const T& value
+    ) const {
+        const Vertex* vertex = require_vertex(value);
+
+        if (vertex->first_outgoing != nullptr) {
+            return const_incident_edge_iterator(
+                vertex,
+                vertex->first_outgoing,
+                BasicIncidentEdgeIterator<true>::Phase::outgoing
+            );
+        }
+
+        const Edge* incoming = BasicIncidentEdgeIterator<true>::
+            first_non_loop_incoming(vertex);
+
+        return const_incident_edge_iterator(
+            vertex,
+            incoming,
+            incoming == nullptr
+                ? BasicIncidentEdgeIterator<true>::Phase::end
+                : BasicIncidentEdgeIterator<true>::Phase::incoming
+        );
+    }
+
+    [[nodiscard]] const_incident_edge_iterator incident_edges_end(
+        const T& value
+    ) const {
+        return const_incident_edge_iterator(
+            require_vertex(value),
+            nullptr,
+            BasicIncidentEdgeIterator<true>::Phase::end
+        );
+    }
+
+    [[nodiscard]] reverse_incident_edge_iterator incident_edges_rbegin(
+        const T& value
+    ) {
+        return reverse_incident_edge_iterator(incident_edges_end(value));
+    }
+
+    [[nodiscard]] reverse_incident_edge_iterator incident_edges_rend(
+        const T& value
+    ) {
+        return reverse_incident_edge_iterator(incident_edges_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_incident_edge_iterator incident_edges_crbegin(
+        const T& value
+    ) const {
+        return const_reverse_incident_edge_iterator(incident_edges_end(value));
+    }
+
+    [[nodiscard]] const_reverse_incident_edge_iterator incident_edges_crend(
+        const T& value
+    ) const {
+        return const_reverse_incident_edge_iterator(incident_edges_begin(value));
+    }
+
+
+    [[nodiscard]] adjacent_vertex_iterator adjacent_vertices_begin(
+        const T& value
+    ) {
+        Vertex* vertex = require_mutable_vertex(value);
+        return adjacent_vertex_iterator(vertex, vertex->first_outgoing);
+    }
+
+    [[nodiscard]] adjacent_vertex_iterator adjacent_vertices_end(
+        const T& value
+    ) {
+        return adjacent_vertex_iterator(require_mutable_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] const_adjacent_vertex_iterator adjacent_vertices_begin(
+        const T& value
+    ) const {
+        const Vertex* vertex = require_vertex(value);
+        return const_adjacent_vertex_iterator(vertex, vertex->first_outgoing);
+    }
+
+    [[nodiscard]] const_adjacent_vertex_iterator adjacent_vertices_end(
+        const T& value
+    ) const {
+        return const_adjacent_vertex_iterator(require_vertex(value), nullptr);
+    }
+
+    [[nodiscard]] reverse_adjacent_vertex_iterator adjacent_vertices_rbegin(
+        const T& value
+    ) {
+        return reverse_adjacent_vertex_iterator(adjacent_vertices_end(value));
+    }
+
+    [[nodiscard]] reverse_adjacent_vertex_iterator adjacent_vertices_rend(
+        const T& value
+    ) {
+        return reverse_adjacent_vertex_iterator(adjacent_vertices_begin(value));
+    }
+
+    [[nodiscard]] const_reverse_adjacent_vertex_iterator
+    adjacent_vertices_crbegin(const T& value) const {
+        return const_reverse_adjacent_vertex_iterator(
+            adjacent_vertices_end(value)
+        );
+    }
+
+    [[nodiscard]] const_reverse_adjacent_vertex_iterator
+    adjacent_vertices_crend(const T& value) const {
+        return const_reverse_adjacent_vertex_iterator(
+            adjacent_vertices_begin(value)
+        );
+    }
 
     [[nodiscard]] bool empty() const noexcept {
         return vertices_.empty();
@@ -80,6 +912,42 @@ public:
 
         edges_.emplace_back(source_vertex, destination_vertex);
         link_edge(&edges_.back());
+    }
+
+    iterator erase(iterator position) {
+        if (position.current_ == vertices_.end()) {
+            throw std::out_of_range("Cannot erase the end vertex iterator");
+        }
+
+        auto current = position.current_;
+        auto next = std::next(current);
+        Vertex* vertex = &(*current);
+
+        while (vertex->first_outgoing != nullptr) {
+            erase_edge(vertex->first_outgoing);
+        }
+
+        while (vertex->first_incoming != nullptr) {
+            erase_edge(vertex->first_incoming);
+        }
+
+        vertices_.erase(current);
+        return iterator(next);
+    }
+
+    edge_iterator erase_edge(edge_iterator position) {
+        if (position.current_ == edges_.end()) {
+            throw std::out_of_range("Cannot erase the end edge iterator");
+        }
+
+        auto current = position.current_;
+        auto next = std::next(current);
+        Edge* edge = &(*current);
+
+        unlink_edge(edge);
+        edges_.erase(current);
+
+        return edge_iterator(next);
     }
 
     void remove_edge(const T& source, const T& destination) {
@@ -158,8 +1026,6 @@ public:
     }
 
 private:
-    struct Edge;
-
     struct Vertex {
         explicit Vertex(const T& vertex_value)
             : value(vertex_value) {}
@@ -208,6 +1074,15 @@ private:
         }
 
         return nullptr;
+    }
+
+
+    [[nodiscard]] Vertex* require_mutable_vertex(const T& value) {
+        Vertex* vertex = find_vertex(value);
+        if (vertex == nullptr) {
+            throw std::out_of_range("Vertex does not exist");
+        }
+        return vertex;
     }
 
     [[nodiscard]] const Vertex* require_vertex(const T& value) const {

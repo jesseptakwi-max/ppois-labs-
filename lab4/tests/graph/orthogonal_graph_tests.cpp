@@ -4,6 +4,8 @@
 
 #include <stdexcept>
 #include <string>
+#include <vector>
+#include <utility>
 
 using ppois::graph::OrthogonalGraph;
 
@@ -229,4 +231,687 @@ TEST_CASE("Graph throws when degree is requested for a missing vertex") {
     REQUIRE_THROWS_AS(graph.out_degree(10), std::out_of_range);
     REQUIRE_THROWS_AS(graph.in_degree(10), std::out_of_range);
     REQUIRE_THROWS_AS(graph.degree(10), std::out_of_range);
+}
+
+TEST_CASE("Graph iterates over vertices in insertion order") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(10);
+    graph.add_vertex(20);
+    graph.add_vertex(30);
+
+    std::vector<int> values(graph.begin(), graph.end());
+
+    REQUIRE(values == std::vector<int>{10, 20, 30});
+}
+
+TEST_CASE("Graph supports bidirectional vertex iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(10);
+    graph.add_vertex(20);
+    graph.add_vertex(30);
+
+    auto position = graph.end();
+    --position;
+
+    REQUIRE(*position == 30);
+
+    --position;
+    REQUIRE(*position == 20);
+
+    ++position;
+    REQUIRE(*position == 30);
+}
+
+TEST_CASE("Graph supports const vertex iteration") {
+    OrthogonalGraph<int> graph;
+    graph.add_vertex(10);
+    graph.add_vertex(20);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<int> values(
+        const_graph.cbegin(),
+        const_graph.cend()
+    );
+
+    REQUIRE(values == std::vector<int>{10, 20});
+}
+
+TEST_CASE("Graph converts mutable vertex iterator to const iterator") {
+    OrthogonalGraph<int> graph;
+    graph.add_vertex(42);
+
+    OrthogonalGraph<int>::const_iterator position = graph.begin();
+
+    REQUIRE(*position == 42);
+}
+
+TEST_CASE("Graph supports reverse vertex iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(10);
+    graph.add_vertex(20);
+    graph.add_vertex(30);
+
+    std::vector<int> values(
+        graph.rbegin(),
+        graph.rend()
+    );
+
+    REQUIRE(values == std::vector<int>{30, 20, 10});
+}
+
+TEST_CASE("Graph supports range-based vertex traversal") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(5);
+    graph.add_vertex(15);
+    graph.add_vertex(25);
+
+    std::vector<int> values;
+
+    for (const int vertex : graph) {
+        values.push_back(vertex);
+    }
+
+    REQUIRE(values == std::vector<int>{5, 15, 25});
+}
+
+TEST_CASE("Graph iterates over edges in insertion order") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 3);
+    graph.add_edge(4, 1);
+
+    using Edge = std::pair<int, int>;
+    std::vector<Edge> edges(
+        graph.edges_begin(),
+        graph.edges_end()
+    );
+
+    REQUIRE(edges == std::vector<Edge>{
+        {1, 2}, {2, 3}, {4, 1}
+    });
+}
+
+TEST_CASE("Graph supports bidirectional edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 3);
+
+    auto position = graph.edges_end();
+    --position;
+
+    REQUIRE(*position == std::pair<int, int>{2, 3});
+
+    --position;
+    REQUIRE(*position == std::pair<int, int>{1, 2});
+
+    ++position;
+    REQUIRE(*position == std::pair<int, int>{2, 3});
+}
+
+TEST_CASE("Graph supports const edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<std::pair<int, int>> edges(
+        const_graph.edges_cbegin(),
+        const_graph.edges_cend()
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{{1, 2}});
+}
+
+TEST_CASE("Graph converts mutable edge iterator to const iterator") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    OrthogonalGraph<int>::const_edge_iterator position =
+        graph.edges_begin();
+
+    REQUIRE(*position == std::pair<int, int>{1, 2});
+}
+
+
+TEST_CASE("Graph iterates over outgoing edges") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(4, 1);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.outgoing_edges_begin(1),
+        graph.outgoing_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 2}, {1, 3}
+    });
+}
+
+TEST_CASE("Graph iterates over incoming edges") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(3, 2);
+    graph.add_edge(4, 2);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incoming_edges_begin(2),
+        graph.incoming_edges_end(2)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 2}, {3, 2}, {4, 2}
+    });
+}
+
+TEST_CASE("Graph supports reverse outgoing edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.outgoing_edges_rbegin(1),
+        graph.outgoing_edges_rend(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 3}, {1, 2}
+    });
+}
+
+TEST_CASE("Graph supports reverse incoming edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 4);
+    graph.add_edge(2, 4);
+    graph.add_edge(3, 4);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incoming_edges_rbegin(4),
+        graph.incoming_edges_rend(4)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {3, 4}, {2, 4}, {1, 4}
+    });
+}
+
+TEST_CASE("Graph supports const adjacency edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(3, 1);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<std::pair<int, int>> outgoing(
+        const_graph.outgoing_edges_begin(1),
+        const_graph.outgoing_edges_end(1)
+    );
+
+    std::vector<std::pair<int, int>> incoming(
+        const_graph.incoming_edges_begin(1),
+        const_graph.incoming_edges_end(1)
+    );
+
+    REQUIRE(outgoing == std::vector<std::pair<int, int>>{{1, 2}});
+    REQUIRE(incoming == std::vector<std::pair<int, int>>{{3, 1}});
+}
+
+TEST_CASE("Graph handles vertices without incoming or outgoing edges") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+
+    REQUIRE(
+        graph.outgoing_edges_begin(1) ==
+        graph.outgoing_edges_end(1)
+    );
+
+    REQUIRE(
+        graph.incoming_edges_begin(2) ==
+        graph.incoming_edges_end(2)
+    );
+}
+
+TEST_CASE("Graph adjacency iterators reject missing vertices") {
+    OrthogonalGraph<int> graph;
+
+    REQUIRE_THROWS_AS(
+        graph.outgoing_edges_begin(99),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        graph.incoming_edges_begin(99),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        graph.outgoing_edges_end(99),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        graph.incoming_edges_end(99),
+        std::out_of_range
+    );
+}
+
+
+TEST_CASE("Graph iterates over all incident edges") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(4, 1);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incident_edges_begin(1),
+        graph.incident_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 2}, {1, 3}, {4, 1}
+    });
+}
+
+TEST_CASE("Graph supports reverse incident-edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(4, 1);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incident_edges_rbegin(1),
+        graph.incident_edges_rend(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {4, 1}, {1, 3}, {1, 2}
+    });
+}
+
+TEST_CASE("Graph includes a self-loop only once in incident edges") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 1);
+    graph.add_edge(1, 2);
+    graph.add_edge(3, 1);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incident_edges_begin(1),
+        graph.incident_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 1}, {1, 2}, {3, 1}
+    });
+    REQUIRE(edges.size() == 3);
+}
+
+TEST_CASE("Graph supports const incident-edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(3, 1);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<std::pair<int, int>> edges(
+        const_graph.incident_edges_begin(1),
+        const_graph.incident_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 2}, {3, 1}
+    });
+}
+
+TEST_CASE("Graph iterates incident edges when only incoming edges exist") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(2, 1);
+    graph.add_edge(3, 1);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incident_edges_begin(1),
+        graph.incident_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {2, 1}, {3, 1}
+    });
+}
+
+TEST_CASE("Graph iterates incident edges when only outgoing edges exist") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.incident_edges_begin(1),
+        graph.incident_edges_end(1)
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {1, 2}, {1, 3}
+    });
+}
+
+TEST_CASE("Graph incident-edge iterators reject missing vertices") {
+    OrthogonalGraph<int> graph;
+
+    REQUIRE_THROWS_AS(
+        graph.incident_edges_begin(99),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        graph.incident_edges_end(99),
+        std::out_of_range
+    );
+}
+
+
+TEST_CASE("Graph iterates over adjacent vertices") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(4, 1);
+
+    std::vector<int> adjacent(
+        graph.adjacent_vertices_begin(1),
+        graph.adjacent_vertices_end(1)
+    );
+
+    REQUIRE(adjacent == std::vector<int>{2, 3});
+}
+
+TEST_CASE("Graph supports reverse adjacent-vertex iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+
+    std::vector<int> adjacent(
+        graph.adjacent_vertices_rbegin(1),
+        graph.adjacent_vertices_rend(1)
+    );
+
+    REQUIRE(adjacent == std::vector<int>{3, 2});
+}
+
+TEST_CASE("Graph supports const adjacent-vertex iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+
+    const OrthogonalGraph<int>& const_graph = graph;
+
+    std::vector<int> adjacent(
+        const_graph.adjacent_vertices_begin(1),
+        const_graph.adjacent_vertices_end(1)
+    );
+
+    REQUIRE(adjacent == std::vector<int>{2, 3});
+}
+
+TEST_CASE("Graph prevents modification through adjacent-vertex iterators") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    using AdjacentReference = decltype(
+        *graph.adjacent_vertices_begin(1)
+    );
+
+    static_assert(
+        std::is_const_v<std::remove_reference_t<AdjacentReference>>,
+        "Adjacent vertex values must be read-only."
+    );
+
+    REQUIRE(*graph.adjacent_vertices_begin(1) == 2);
+    REQUIRE(graph.contains_vertex(2));
+    REQUIRE_FALSE(graph.contains_vertex(20));
+}
+
+TEST_CASE("Graph handles vertices without adjacent vertices") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+
+    REQUIRE(
+        graph.adjacent_vertices_begin(1) ==
+        graph.adjacent_vertices_end(1)
+    );
+}
+
+TEST_CASE("Graph adjacent-vertex iterators reject missing vertices") {
+    OrthogonalGraph<int> graph;
+
+    REQUIRE_THROWS_AS(
+        graph.adjacent_vertices_begin(99),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        graph.adjacent_vertices_end(99),
+        std::out_of_range
+    );
+}
+
+TEST_CASE("Graph supports reverse edge iteration") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 3);
+
+    std::vector<std::pair<int, int>> edges(
+        graph.edges_rbegin(),
+        graph.edges_rend()
+    );
+
+    REQUIRE(edges == std::vector<std::pair<int, int>>{
+        {2, 3}, {1, 2}
+    });
+}
+
+TEST_CASE("Graph erases a vertex using an iterator and returns the next one") {
+    OrthogonalGraph<int> graph;
+
+    for (int vertex = 1; vertex <= 4; ++vertex) {
+        graph.add_vertex(vertex);
+    }
+
+    graph.add_edge(1, 2);
+    graph.add_edge(2, 3);
+    graph.add_edge(3, 2);
+    graph.add_edge(4, 2);
+
+    auto position = graph.begin();
+    ++position;
+
+    auto next = graph.erase(position);
+
+    REQUIRE(*next == 3);
+    REQUIRE(graph.vertex_count() == 3);
+    REQUIRE(graph.edge_count() == 0);
+    REQUIRE_FALSE(graph.contains_vertex(2));
+    REQUIRE(graph.contains_vertex(1));
+    REQUIRE(graph.contains_vertex(3));
+    REQUIRE(graph.contains_vertex(4));
+}
+
+TEST_CASE("Graph erases the final vertex using an iterator") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+
+    auto position = graph.begin();
+    ++position;
+
+    auto next = graph.erase(position);
+
+    REQUIRE(next == graph.end());
+    REQUIRE(graph.vertex_count() == 1);
+    REQUIRE(graph.contains_vertex(1));
+    REQUIRE_FALSE(graph.contains_vertex(2));
+}
+
+TEST_CASE("Graph rejects erasing its end vertex iterator") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+
+    REQUIRE_THROWS_AS(graph.erase(graph.end()), std::out_of_range);
+    REQUIRE(graph.vertex_count() == 1);
+}
+
+TEST_CASE("Graph erases an edge using an iterator and returns the next one") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_vertex(3);
+
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 3);
+    graph.add_edge(2, 3);
+
+    auto position = graph.edges_begin();
+    ++position;
+
+    auto next = graph.erase_edge(position);
+
+    REQUIRE((*next == std::pair<int, int>{2, 3}));
+    REQUIRE(graph.edge_count() == 2);
+    REQUIRE(graph.contains_edge(1, 2));
+    REQUIRE_FALSE(graph.contains_edge(1, 3));
+    REQUIRE(graph.contains_edge(2, 3));
+    REQUIRE(graph.out_degree(1) == 1);
+    REQUIRE(graph.in_degree(3) == 1);
+}
+
+TEST_CASE("Graph erases the final edge using an iterator") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    auto position = graph.edges_begin();
+    auto next = graph.erase_edge(position);
+
+    REQUIRE(next == graph.edges_end());
+    REQUIRE(graph.edge_count() == 0);
+    REQUIRE_FALSE(graph.contains_edge(1, 2));
+}
+
+TEST_CASE("Graph rejects erasing its end edge iterator") {
+    OrthogonalGraph<int> graph;
+
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    graph.add_edge(1, 2);
+
+    REQUIRE_THROWS_AS(
+        graph.erase_edge(graph.edges_end()),
+        std::out_of_range
+    );
+    REQUIRE(graph.edge_count() == 1);
 }
